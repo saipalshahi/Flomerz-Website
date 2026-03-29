@@ -1,0 +1,2604 @@
+<!DOCTYPE html>
+<html lang="en" class="scroll-smooth">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flomerz | AI Search & Discovery</title>
+
+    <!-- Fonts & Icons -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link
+        href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Poppins:wght@400;500;600&family=Work+Sans:wght@600;700;800&display=swap"
+        rel="stylesheet">
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Tailwind CSS Setup -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        work: ['Work Sans', 'sans-serif'],
+                        poppins: ['Poppins', 'sans-serif']
+                    },
+                    colors: {
+                        brand: {
+                            blue: '#186AAB',
+                            green: '#70BC55'
+                        }
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        floatDelayed: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        },
+                        blink: {
+                            '0%, 100%': { opacity: '1' },
+                            '50%': { opacity: '0' }
+                        },
+                        scroll: {
+                            '0%': { transform: 'translateX(0)' },
+                            '100%': { transform: 'translateX(-50%)' }
+                        },
+                        laser: {
+                            '0%': { transform: 'translateX(-100%)', opacity: '0' },
+                            '10%': { opacity: '1' },
+                            '90%': { opacity: '1' },
+                            '100%': { transform: 'translateX(300%)', opacity: '0' },
+                        }
+                    },
+                    animation: {
+                        'float': 'float 6s ease-in-out infinite',
+                        'float-delayed': 'floatDelayed 6s ease-in-out 3s infinite',
+                        'blink': 'blink 1s step-end infinite',
+                        'scroll': 'scroll 20s linear infinite',
+                        'laser-1': 'laser 3s linear infinite',
+                        'laser-2': 'laser 2.5s linear infinite 0.5s',
+                        'laser-3': 'laser 4s linear infinite',
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Hidden states for sequence */
+        .timeline-phone-hidden {
+            opacity: 0;
+            transform: translateY(-40px);
+            transition: all 1s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        .timeline-widget-hidden {
+            opacity: 0;
+            transform: translateY(20px) scale(0.8);
+            /* Adjusted scale for mobile */
+            transition: all 0.6s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* Active states */
+        .timeline-active {
+            opacity: 1 !important;
+            transform: translateY(0) !important;
+        }
+
+        .timeline-widget-active {
+            opacity: 1 !important;
+            transform: translateY(0) scale(var(--tw-scale-x, 1)) !important;
+        }
+
+        @media (min-width: 1024px) {
+            .timeline-widget-hidden {
+                transform: translateY(20px) scale(0.95);
+            }
+        }
+
+        /* Product fade transition */
+        .product-item {
+            opacity: 0;
+            transform: scale(0.95);
+            transition: all 0.4s ease-out;
+        }
+
+        .product-item.show {
+            opacity: 1;
+            transform: scale(1);
+        }
+
+        /* Responsive phone scaling */
+        @media (max-width: 767px) {
+            #hero-phone {
+                transform: scale(0.70);
+            }
+
+            .timeline-phone-hidden {
+                transform: translateY(-40px) scale(0.70);
+            }
+
+            .timeline-active {
+                transform: translateY(0) scale(0.70) !important;
+            }
+        }
+
+        @media (min-width: 768px) and (max-width: 1023px) {
+            #hero-phone {
+                transform: scale(0.7);
+            }
+
+            .timeline-phone-hidden {
+                transform: translateY(-40px) scale(0.7);
+            }
+
+            .timeline-active {
+                transform: translateY(0) scale(0.7) !important;
+            }
+        }
+
+        /* Journey Section Custom Animations */
+        .vis-panel {
+            opacity: 0;
+            transform: translateY(15px) scale(0.99);
+            transition: all 0.6s cubic-bezier(0.23, 1, 0.32, 1);
+            pointer-events: none;
+            position: absolute;
+            inset: 0;
+        }
+
+        .vis-panel.active {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+            pointer-events: auto;
+            z-index: 10;
+        }
+
+        .demo-cursor {
+            transition: all 0.6s cubic-bezier(0.25, 1, 0.5, 1);
+            filter: drop-shadow(0 4px 6px rgba(0, 0, 0, 0.3));
+        }
+
+        .click-anim {
+            transform: scale(0.85);
+            transition: transform 0.1s;
+        }
+
+        @keyframes pulse-ring {
+            0% {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            100% {
+                transform: scale(2.5);
+                opacity: 0;
+            }
+        }
+
+        .animate-pulse-ring::after {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            border-radius: 50%;
+            border: 2px solid #70BC55;
+            animation: pulse-ring 1.5s ease-out infinite;
+        }
+
+        .draw-line {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+            animation: draw 1.5s ease-out forwards;
+        }
+
+        @keyframes draw {
+            to {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        .timeline-node {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        /* Hero Left Column Entrance Animations */
+        .hero-stagger-child {
+            opacity: 0;
+            transform: translateY(30px) scale(0.98);
+            transition: all 1s cubic-bezier(0.16, 1, 0.3, 1);
+            will-change: transform, opacity;
+        }
+
+        .hero-stagger-active .hero-stagger-child {
+            opacity: 1;
+            transform: translateY(0) scale(1);
+        }
+
+        .typing-cursor::after {
+            content: '|';
+            animation: blink 1s infinite;
+            color: #186AAB;
+            margin-left: 2px;
+            font-weight: normal;
+        }
+
+        @keyframes blink {
+
+            0%,
+            100% {
+                opacity: 1;
+            }
+
+            50% {
+                opacity: 0;
+            }
+        }
+
+        .bg-grid-pattern {
+            background-image: radial-gradient(#e2e8f0 0.5px, transparent 0.5px);
+            background-size: 15px 15px;
+        }
+
+        /* Card 3 Animation Classes */
+        @keyframes p3-slideUpFade {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes p3-fillFade {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .p3-animate-draw {
+            stroke-dasharray: 1000;
+            stroke-dashoffset: 1000;
+        }
+
+        .p3-animate-draw.active {
+            animation: draw 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+        }
+
+        .p3-animate-fill {
+            opacity: 0;
+        }
+
+        .p3-animate-fill.active {
+            animation: p3-fillFade 1.5s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+            animation-delay: 0.3s;
+        }
+
+        .shadow-floating {
+            box-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.1), 0 5px 15px -10px rgba(0, 0, 0, 0.05);
+        }
+
+        .shadow-stack-1 {
+            box-shadow: 0 30px 60px -12px rgba(50, 50, 93, 0.08), 0 18px 36px -18px rgba(0, 0, 0, 0.1);
+        }
+
+        /* Navbar hide on scroll */
+        .nav-hidden {
+            transform: translateY(-100%);
+        }
+    </style>
+</head>
+
+<body class="font-sans text-white bg-[#0A1628] antialiased overflow-x-hidden relative">
+
+    <!-- Global Ambient Glows -->
+    <div class="absolute inset-x-0 top-0 h-[1000px] overflow-hidden pointer-events-none z-0">
+        <canvas id="particle-canvas" class="absolute inset-0 w-full h-full opacity-60 mix-blend-screen"></canvas>
+        <!-- Top left blue glow -->
+        <div
+            class="absolute top-[-20%] left-[-10%] w-[50vw] h-[50vw] max-w-[600px] max-h-[600px] bg-[#186AAB]/40 rounded-full blur-[120px]">
+        </div>
+        <!-- Center blue glow -->
+        <div
+            class="absolute top-[20%] left-[40%] w-[45vw] h-[45vw] max-w-[700px] max-h-[700px] bg-[#186AAB]/40 rounded-full blur-[140px] transform -translate-x-1/2">
+        </div>
+        <!-- Center right green glow -->
+        <div
+            class="absolute top-[25%] right-[10%] w-[40vw] h-[40vw] max-w-[600px] max-h-[600px] bg-[#1DAC60]/30 rounded-full blur-[140px]">
+        </div>
+    </div>
+
+    <!-- NAVIGATION -->
+    <nav
+        class="fixed w-full top-0 z-50 border-b border-white/5 bg-[#0A1628] h-[80px] flex items-center transition-all duration-300">
+        <div class="max-w-7xl mx-auto w-full px-6 flex items-center justify-between">
+            <div class="flex items-center gap-2.5 cursor-pointer">
+                <img src="assets/logo.png" alt="Flomerz Icon" class="h-9 w-auto object-contain" />
+
+            </div>
+            <div class="hidden md:flex items-center gap-10 font-medium text-[16px] text-white">
+                <a href="#journey-container" class="hover:text-[#38A8E8] transition-colors">Solution</a>
+                <a href="#about-section" class="hover:text-[#38A8E8] transition-colors">About</a>
+                <a href="career.html" class="hover:text-[#38A8E8] transition-colors">Careers</a>
+                <a href="https://forms.gle/cXCAmYfFDzCNU3E36"
+                    class="group relative w-full sm:w-auto bg-[#186AAB] text-white text-[16px] px-4 py-2 rounded-lg transition-all duration-300 hover:scale-[1.02] flex items-center justify-center">
+                    <span class="relative flex items-center gap-2">
+                        Book a Demo
+                    </span>
+                </a>
+            </div>
+            <button id="mobile-menu-btn" class="md:hidden text-white p-2"><i data-lucide="menu"></i></button>
+        </div>
+    </nav>
+
+    <!-- MOBILE MENU SIDEBAR (Right Slide-in) -->
+    <div id="mobile-overlay"
+        class="fixed inset-0 bg-slate-900/40 z-[60] opacity-0 pointer-events-none transition-opacity duration-300 md:hidden">
+    </div>
+
+    <div id="mobile-menu"
+        class="fixed top-0 right-0 w-[80%] max-w-[320px] h-screen bg-[#0F1E33] shadow-2xl z-[70] flex flex-col pt-6 px-6 transition-transform duration-300 translate-x-full md:hidden border-l border-slate-800">
+        <div class="flex items-center justify-between mb-8">
+            <img src="assets/logo.png" alt="Flomerz Logo"
+                class="h-8 w-auto object-contain brightness-0 invert opacity-90" />
+            <button id="mobile-close-btn"
+                class="text-slate-300 p-2 bg-white/5 rounded-full hover:bg-white/10 transition-colors"><i
+                    data-lucide="x" class="w-5 h-5"></i></button>
+        </div>
+        <div class="flex flex-col gap-6 font-medium text-[16px] text-slate-200 mt-4">
+            <a href="#journey-container" class="hover:text-[#38A8E8] transition-colors">Solution</a>
+            <a href="#about-section" class="hover:text-[#38A8E8] transition-colors">About</a>
+            <a href="career.html" class="hover:text-[#38A8E8] transition-colors">Careers</a>
+        </div>
+        <div class="mt-auto pb-8 pt-8 border-t border-slate-800 mt-8">
+            <a href="https://forms.gle/cXCAmYfFDzCNU3E36"
+                class="group relative w-full sm:w-auto bg-[#186AAB] text-white font-medium px-4 py-2 rounded-lg transition-all duration-300 hover:scale-[1.02] flex items-center justify-center text-[18px] lg:text-[20px]">
+                <span class="relative flex items-center gap-2">
+                    Book a Demo
+                </span>
+            </a>
+        </div>
+    </div>
+
+    <!-- HERO SECTION -->
+    <main class="pt-[80px] bg-transparent relative z-10">
+        <!-- Responsive Grid for Tablets -->
+        <section
+            class="w-full max-w-7xl mx-auto px-6 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-[1.1fr_1fr] xl:grid-cols-[672px_1fr] gap-[32px] md:gap-8 xl:gap-[32px] items-center pt-[48px] lg:pt-[40px] xl:pt-[72px] pb-[40px] md:pb-[40px] xl:pb-[80px]">
+
+            <!-- LEFT COLUMN (Centered on Mobile, Left on Tab/Desktop) -->
+            <div id="hero-left-col"
+                class="flex flex-col items-center md:items-start text-center md:text-left z-10 w-full xl:w-[672px] gap-[24px] lg:gap-[32px] justify-center">
+                <div class="hero-stagger-child inline-flex items-center gap-2.5 px-4 py-1.5 rounded-full bg-white/5 text-[#ffffff] border border-white/10 text-[13px] lg:text-[14px] font-semibold tracking-wide"
+                    style="transition-delay: 100ms;">
+                    <i data-lucide="sparkles" class="w-3.5 h-3.5 lg:w-4 lg:h-4"></i>
+                    Next-Gen AI Search
+                </div>
+
+                <h1 class="hero-stagger-child font-work text-4xl md:text-5xl lg:text-6xl xl:text-[80px] font-semibold text-white leading-[115%] lg:leading-[120%] tracking-[-0.02em]"
+                    style="transition-delay: 200ms;">
+                    Unlock Growth <br class="hidden md:block" />
+                    with <span class="text-transparent bg-clip-text"
+                        style="background-image: linear-gradient(90deg, #60B8F6 0%, #1DAC60 100%);">AI
+                        Search</span>
+                </h1>
+
+                <p class="hero-stagger-child font-poppins text-base lg:text-lg text-slate-400 leading-relaxed max-w-[550px]"
+                    style="transition-delay: 300ms;">
+                    Replace manual merchandising rules with semantic AI that understands shopper intent, fixes typos
+                    instantly, and increases conversion rates on autopilot.
+                </p>
+
+                <div class="hero-stagger-child w-full sm:w-auto" style="transition-delay: 400ms;">
+                    <a href="https://forms.gle/cXCAmYfFDzCNU3E36"
+                        class="group relative w-full sm:w-auto bg-[#186AAB] text-white font-semibold px-12 py-5 rounded-lg transition-all duration-300 hover:scale-[1.02] flex items-center justify-center text-[18px] lg:text-[20px]">
+                        <span class="relative flex items-center gap-2">
+                            Book a Demo <i data-lucide="arrow-right"
+                                class="w-5 h-5 lg:w-6 lg:h-6 transition-transform duration-300 group-hover:translate-x-1.5"></i>
+                        </span>
+                    </a>
+                </div>
+
+                <div class="hero-stagger-child  flex flex-row items-center justify-center md:justify-start gap-4 z-20 w-full sm:w-auto"
+                    style="transition-delay: 500ms;">
+                    <span class="text-base font-medium text-slate-300">Works with</span>
+                    <div class="flex items-center gap-4 opacity-90">
+                        <img src="https://cdn.simpleicons.org/shopify/95BF47" alt="Shopify" class="h-8 w-auto"
+                            title="Shopify" />
+                        <div class="h-8 w-px bg-white/10 hidden sm:block"></div>
+                        <a href="https://merokirana.com/#/" target="_blank" class="hover:opacity-80 transition-opacity">
+                            <img src="assets/merokirana.png" alt="Mero Kirana" class="h-8 w-auto " />
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- RIGHT COLUMN (Phone & Widgets - Re-positioned to match screenshot) -->
+            <div
+                class="relative w-full h-[450px] md:h-[500px] lg:h-[520px] xl:h-[600px] flex justify-center lg:justify-end items-center lg:pr-10 xl:pr-20">
+                <div id="hero-phone"
+                    class="timeline-phone-hidden relative w-[280px] lg:w-[280px] xl:w-[320px] h-[520px] lg:h-[520px] xl:h-[600px]">
+
+                    <!-- GRADIENT OUTLINE (20px Gap) -->
+                    <div class="absolute -inset-[20px] rounded-[calc(2.5rem+20px)] lg:rounded-[calc(3rem+20px)] bg-gradient-to-br from-[#0084C2] to-[#1DAC60] pointer-events-none z-0 opacity-80"
+                        style="padding: 7px; -webkit-mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#fff 0 0) content-box, linear-gradient(#fff 0 0); mask-composite: exclude;">
+                    </div>
+
+                    <!-- PHONE BACKLIGHT GLOW -->
+                    <div
+                        class="absolute -inset-[30px] bg-[#153B60]/70 rounded-[3rem] blur-[80px] lg:blur-[120px] -z-10 pointer-events-none">
+                    </div>
+
+                    <!-- THE PHONE MOCKUP -->
+                    <div
+                        class="absolute inset-0 rounded-[2.5rem] lg:rounded-[3rem] p-[2px] lg:p-[3px] bg-gradient-to-br from-slate-600 via-slate-800 to-black shadow-[0_35px_60px_-15px_rgba(0,0,0,0.8),0_0_20px_rgba(0,0,0,0.5)] z-10 transition-all duration-300 ring-1 ring-black/50">
+                        <div
+                            class="w-full h-full bg-[#080808] rounded-[calc(2.5rem-2px)] lg:rounded-[calc(3rem-3px)] p-[12px] lg:p-[14px] shadow-[inset_0_0_0_2px_rgba(255,255,255,0.1)]">
+                            <div
+                                class="w-full h-full bg-[#0F1E33] rounded-[calc(2.5rem-14px)] lg:rounded-[calc(3rem-17px)] overflow-hidden flex flex-col relative border border-white/5 shadow-inner">
+                                <!-- iPhone 13 Notch -->
+                                <div
+                                    class="absolute top-0 left-1/2 transform -translate-x-1/2 w-[130px] lg:w-[150px] h-[24px] lg:h-[28px] bg-[#080808] rounded-b-[20px] lg:rounded-b-[24px] z-30 flex items-center justify-center gap-3 shadow-[0_2px_10px_rgba(0,0,0,0.5)]">
+                                    <div
+                                        class="w-[45px] h-[4px] bg-[#1a1a1a] rounded-full shadow-[inset_0_1px_2px_rgba(0,0,0,1)]">
+                                    </div>
+                                    <div
+                                        class="w-3 h-3 bg-[#151515] rounded-full flex items-center justify-center shadow-[inset_0_1px_2px_rgba(0,0,0,1)]">
+                                        <div class="w-1 h-1 bg-blue-500/20 rounded-full blur-[0.5px]"></div>
+                                    </div>
+                                </div>
+
+                                <!-- App Header -->
+                                <div
+                                    class="pt-6 lg:pt-8 pb-3 lg:pb-4 px-4 lg:px-6 flex justify-center items-center relative border-b border-slate-800">
+                                    <span class="font-bold text-xs lg:text-sm text-slate-200">Search Results</span>
+                                    <i data-lucide="shopping-bag"
+                                        class="w-3.5 h-3.5 lg:w-4 lg:h-4 text-slate-400 absolute right-4 lg:right-6"></i>
+                                </div>
+
+                                <!-- Fake Search Input -->
+                                <div class="p-3 lg:p-4">
+                                    <div id="search-box"
+                                        class="bg-[#1A2942] border border-slate-800/60 rounded-lg lg:rounded-xl px-3 lg:px-4 py-2 lg:py-2.5 flex items-center gap-2 h-[36px] lg:h-[42px] transition-all duration-150 ease-out">
+                                        <i id="search-icon" data-lucide="search"
+                                            class="w-3.5 h-3.5 lg:w-4 lg:h-4 text-slate-500 transition-colors duration-150"></i>
+                                        <span
+                                            class="text-xs lg:text-sm font-medium text-slate-200 flex items-center flex-1">
+                                            <span id="typed-text"></span>
+                                            <span id="cursor"
+                                                class="w-[1.5px] h-3.5 bg-brand-blue animate-blink inline-block ml-0.5"></span>
+                                        </span>
+                                        <button id="mock-search-btn"
+                                            class="bg-gradient-to-r from-[#186AAB] to-[#2573a7] text-white p-1.5 rounded-md transition-all duration-150 shrink-0 relative z-30 transform-gpu">
+                                            <i data-lucide="arrow-right" class="w-3 h-3 lg:w-4 lg:h-4"></i>
+                                        </button>
+                                    </div>
+                                </div>
+
+                                <!-- Product Grid Container -->
+                                <div
+                                    class="grid grid-cols-2 gap-3 lg:gap-4 px-3 lg:px-4 pb-4 overflow-hidden flex-1 relative">
+                                    <div id="skeleton-grid"
+                                        class="absolute inset-0 bg-[#0F1E33] grid grid-cols-2 gap-3 lg:gap-4 z-20 transition-opacity duration-500">
+                                        <div class="flex flex-col">
+                                            <div
+                                                class="bg-slate-800/50 h-[100px] lg:h-[120px] rounded-lg lg:rounded-xl mb-2 animate-pulse">
+                                            </div>
+                                            <div class="h-2 bg-slate-800/50 rounded w-3/4 mb-1 animate-pulse"></div>
+                                        </div>
+                                        <div class="flex flex-col">
+                                            <div
+                                                class="bg-slate-800/50 h-[100px] lg:h-[120px] rounded-lg lg:rounded-xl mb-2 animate-pulse">
+                                            </div>
+                                            <div class="h-2 bg-slate-800/50 rounded w-3/4 mb-1 animate-pulse"></div>
+                                        </div>
+                                        <div class="flex flex-col">
+                                            <div
+                                                class="bg-slate-800/50 h-[100px] lg:h-[120px] rounded-lg lg:rounded-xl mb-2 animate-pulse">
+                                            </div>
+                                            <div class="h-2 bg-slate-800/50 rounded w-3/4 mb-1 animate-pulse"></div>
+                                        </div>
+                                        <div class="flex flex-col">
+                                            <div
+                                                class="bg-slate-800/50 h-[100px] lg:h-[120px] rounded-lg lg:rounded-xl mb-2 animate-pulse">
+                                            </div>
+                                            <div class="h-2 bg-slate-800/50 rounded w-3/4 mb-1 animate-pulse"></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="product-item flex flex-col">
+                                        <div
+                                            class="bg-white/5 border border-slate-800/60 h-[100px] lg:h-[120px] rounded-lg lg:rounded-xl mb-2 overflow-hidden flex items-center justify-center p-2">
+                                            <img src="assets/product_1.png"
+                                                class="max-h-full max-w-full object-contain mix-blend-screen opacity-90"
+                                                alt="P1">
+                                        </div>
+                                        <h4 class="text-[10px] lg:text-xs font-bold text-slate-200">Glow Serum</h4>
+                                        <p class="text-[10px] font-bold text-[#1DAC60] mt-0.5">$45.00</p>
+                                    </div>
+                                    <div class="product-item flex flex-col">
+                                        <div
+                                            class="bg-white/5 border border-slate-800/60 h-[100px] lg:h-[120px] rounded-lg lg:rounded-xl mb-2 overflow-hidden flex items-center justify-center p-2">
+                                            <img src="assets/product_2.png"
+                                                class="max-h-full max-w-full object-contain mix-blend-screen opacity-90"
+                                                alt="P2">
+                                        </div>
+                                        <h4 class="text-[10px] lg:text-xs font-bold text-slate-200">Vit C Drops</h4>
+                                        <p class="text-[10px] font-bold text-[#1DAC60] mt-0.5">$38.00</p>
+                                    </div>
+                                    <div class="product-item flex flex-col">
+                                        <div
+                                            class="bg-white/5 border border-slate-800/60 h-[100px] lg:h-[120px] rounded-lg lg:rounded-xl mb-2 overflow-hidden flex items-center justify-center p-2">
+                                            <img src="assets/product_3.png"
+                                                class="max-h-full max-w-full object-contain mix-blend-screen opacity-90"
+                                                alt="P3">
+                                        </div>
+                                        <h4 class="text-[10px] lg:text-xs font-bold text-slate-200">Glow Serum</h4>
+                                        <p class="text-[10px] font-bold text-[#1DAC60] mt-0.5">$45.00</p>
+                                    </div>
+                                    <div class="product-item flex flex-col">
+                                        <div
+                                            class="bg-white/5 border border-slate-800/60 h-[100px] lg:h-[120px] rounded-lg lg:rounded-xl mb-2 overflow-hidden flex items-center justify-center p-2">
+                                            <img src="assets/product_4.png"
+                                                class="max-h-full max-w-full object-contain mix-blend-screen opacity-90"
+                                                alt="P4">
+                                        </div>
+                                        <h4 class="text-[10px] lg:text-xs font-bold text-slate-200">Vit C Drops</h4>
+                                        <p class="text-[10px] font-bold text-[#1DAC60] mt-0.5">$38.00</p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- FLOATING WIDGETS (Updated offsets to push them further out on mobile) -->
+
+                    <!-- Widget 1: Typo Correction (Top Left) -->
+                    <div id="widget-1"
+                        class="absolute top-[10px] lg:top-[20px] -left-[20px] md:-left-[80px] lg:-left-[120px] xl:-left-[180px] z-20 hover:z-50 timeline-widget-hidden scale-[0.6] md:scale-90 lg:scale-[0.85] xl:scale-100 transform-gpu origin-top-right">
+                        <div class="animate-float">
+                            <div
+                                class="bg-gradient-to-r from-[#1b9ba7]/95 to-[#37b79a]/95 rounded-2xl shadow-[0_24px_48px_-12px_rgba(45,175,160,0.45)] p-3 lg:p-4 cursor-pointer hover:scale-110 hover:shadow-[0_25px_50px_-12px_rgba(45,175,160,0.6)] transition-all duration-300 w-max drop-shadow-md">
+                                <div
+                                    class="bg-black/15 rounded-full px-4 py-2 text-sm font-medium text-white mb-2 flex items-center gap-1 w-max shadow-sm">
+                                    face glwo <span class="w-[1.5px] h-3.5 bg-white/70 animate-blink"></span></div>
+                                <div
+                                    class="bg-white/20 text-white text-[12px] font-semibold px-3 py-1.5 rounded-full flex items-center gap-1.5 w-max">
+                                    ✨ We knew you meant: Glow Serum</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Widget 2: Smart Sorting (Middle Left) -->
+                    <div id="widget-2"
+                        class="absolute top-[230px] lg:top-[230px] xl:top-[260px] -left-[10px] md:-left-[60px] lg:-left-[100px] xl:-left-[140px] z-20 hover:z-50 timeline-widget-hidden scale-[0.6] md:scale-90 lg:scale-[0.85] xl:scale-100 transform-gpu origin-right">
+                        <div class="animate-float-delayed">
+                            <div
+                                class="bg-gradient-to-r from-[#1b9ba7]/95 to-[#37b79a]/95 rounded-2xl shadow-[0_24px_48px_-12px_rgba(45,175,160,0.45)] p-3 lg:p-4 w-[160px] lg:w-[180px] cursor-pointer hover:scale-110 hover:shadow-[0_25px_50px_-12px_rgba(45,175,160,0.6)] transition-all duration-300 w-max drop-shadow-md">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <div
+                                        class="bg-black/15 text-white text-base p-2 w-9 h-9 rounded-xl flex items-center justify-center">
+                                        🔥</div>
+                                    <h4 class="font-bold text-sm text-white leading-tight">Smart Sorting</h4>
+                                </div>
+                                <p class="text-[11px] text-white/90 leading-relaxed font-poppins">Pushes your most
+                                    profitable items to the top</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Widget 3: AI Sees (Middle Right) -->
+                    <div id="widget-3"
+                        class="absolute top-[160px] lg:top-[160px] xl:top-[190px] -right-[10px] md:-right-[60px] lg:-right-[110px] xl:-right-[160px] z-20 hover:z-50 timeline-widget-hidden scale-[0.6] md:scale-90 lg:scale-[0.85] xl:scale-100 transform-gpu origin-left">
+                        <div class="animate-float">
+                            <div
+                                class="bg-gradient-to-r from-[#1b9ba7]/95 to-[#37b79a]/95 rounded-2xl shadow-[0_24px_48px_-12px_rgba(45,175,160,0.45)] p-3 lg:p-4 w-[170px] lg:w-[180px] cursor-pointer hover:scale-110 hover:shadow-[0_25px_50px_-12px_rgba(45,175,160,0.6)] transition-all duration-300 w-max drop-shadow-md">
+                                <p class="text-[11px] font-bold text-white mb-2 flex items-center gap-1.5 font-poppins">
+                                    🧠 AI instantly sees:</p>
+                                <div class="flex flex-wrap gap-1.5">
+                                    <span
+                                        class="text-[9px] font-bold px-2 py-1 rounded-full bg-black/15 text-white">Vitamin
+                                        C</span>
+                                    <span
+                                        class="text-[9px] font-bold px-2 py-1 rounded-full bg-black/15 text-white">Skincare</span>
+                                    <span
+                                        class="text-[9px] font-bold px-2 py-1 rounded-full bg-black/15 text-white">Hydration</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Widget 4: Revenue Growth (Bottom Right) -->
+                    <div id="widget-4"
+                        class="absolute top-[340px] lg:top-[380px] xl:top-[430px] -right-[15px] md:-right-[70px] lg:-right-[125px] xl:-right-[180px] z-30 hover:z-50 timeline-widget-hidden scale-[0.6] md:scale-90 lg:scale-[0.75] xl:scale-[0.85] transform-gpu origin-bottom-left">
+                        <div class="animate-float">
+                            <div
+                                class="bg-gradient-to-r from-[#1b9ba7]/95 to-[#37b79a]/95 rounded-2xl p-3 lg:p-4 shadow-[0_24px_48px_-12px_rgba(45,175,160,0.45)] flex items-center gap-3 cursor-pointer hover:shadow-[0_25px_50px_-12px_rgba(45,175,160,0.6)] transition-all duration-300 w-max text-white drop-shadow-md">
+                                <div
+                                    class="w-[40px] h-[40px] lg:w-[48px] lg:h-[48px] bg-black/15 rounded-full flex items-center justify-center shrink-0">
+                                    <svg xmlns="http://www.w3.org/2000/svg"
+                                        class="w-[20px] h-[20px] lg:w-[24px] lg:h-[24px] text-white" viewBox="0 0 24 24"
+                                        fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"
+                                        stroke-linejoin="round">
+                                        <polyline points="23 6 13.5 15.5 8.5 10.5 1 18"></polyline>
+                                        <polyline points="17 6 23 6 23 12"></polyline>
+                                    </svg>
+                                </div>
+                                <div class="flex flex-col justify-center text-left font-sans pr-2">
+                                    <span
+                                        class="text-[9px] lg:text-[10px] font-bold tracking-wider uppercase mb-1 opacity-90">Recovered
+                                        Revenue</span>
+                                    <span class="text-lg lg:text-2xl font-bold leading-none tracking-tight">Up to
+                                        20%</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- PARTNERS -->
+    <section class="bg-white py-12 border-t border-white/5 overflow-hidden relative">
+        <div class="max-w-7xl mx-auto text-center px-6">
+            <h3 class="text-xs font-bold text-slate-400 mb-8 uppercase tracking-[0.2em] font-poppins">Trusted by
+                innovative teams
+            </h3>
+        </div>
+
+        <!-- Scrolling Marquee -->
+        <div class="relative w-full mx-auto flex overflow-hidden">
+            <!-- Fade overlays for the edges -->
+            <div
+                class="absolute inset-y-0 left-0 w-16 lg:w-40 bg-gradient-to-r from-white to-transparent z-10 pointer-events-none">
+            </div>
+            <div
+                class="absolute inset-y-0 right-0 w-16 lg:w-40 bg-gradient-to-l from-white to-transparent z-10 pointer-events-none">
+            </div>
+
+            <!-- Duplicated list for infinite scroll loop -->
+            <div
+                class="flex items-center opacity-70 grayscale hover:grayscale-0 hover:opacity-100 transition-all duration-700 animate-scroll w-max whitespace-nowrap">
+                <div class="flex items-center gap-16 md:gap-32 px-8 md:px-16">
+                    <div class="font-bold text-xl text-slate-400 tracking-wider">PRAGYAN DOCS</div>
+                    <div class="font-bold text-xl text-slate-400 tracking-wider">KIRANA</div>
+                    <div class="font-bold text-xl text-slate-400 tracking-wider">FLOMERZ</div>
+                    <div class="font-bold text-xl text-slate-400 tracking-wider">ALPHA RETAIL</div>
+                </div>
+                <!-- Duplicate for seamless scroll -->
+                <div class="flex items-center gap-16 md:gap-32 px-8 md:px-16">
+                    <div class="font-bold text-xl text-slate-400 tracking-wider">PRAGYAN DOCS</div>
+                    <div class="font-bold text-xl text-slate-400 tracking-wider">KIRANA</div>
+                    <div class="font-bold text-xl text-slate-400 tracking-wider">FLOMERZ</div>
+                    <div class="font-bold text-xl text-slate-400 tracking-wider">ALPHA RETAIL</div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- HOW IT WORKS: THE INTELLIGENT SEARCH JOURNEY -->
+    <section class="relative bg-white pb-0" id="journey-container">
+
+        <!-- Sticky Header Wrapper (Full Width to mask card bleed) -->
+        <div class="sticky top-[70px] bg-white z-40 w-full border-b border-transparent">
+            <div class="max-w-5xl mx-auto px-6 pt-12 pb-6" id="stack-header">
+                <div class="text-center">
+                    <span
+                        class="bg-blue-100 text-[#186AAB] px-4 py-1.5 rounded-full text-[11px] font-bold uppercase tracking-widest mb-4 inline-block">
+                        Faster Integration . Faster Results
+                    </span>
+                    <h2 class="text-4xl md:text-[44px] font-work font-bold text-slate-900 tracking-tight mb-3">The
+                        intelligent search <span class="text-[#186AAB]">journey</span></h2>
+                    <p class="text-[#64748B] text-[15px] font-poppins max-w-xl mx-auto">
+                        Make every product findable — and every visit profitable.
+                    </p>
+                </div>
+            </div>
+        </div>
+
+        <div class="max-w-7xl mx-auto px-6 relative">
+            <div class="mt-8 relative w-full mx-auto">
+                <!-- Stacking Cards -->
+                <div class="pb-16 w-full">
+
+                    <!-- CARD 1: PLUGIN -->
+                    <div id="stack-card-1"
+                        class="sticky top-[100px] w-full h-[500px] bg-white rounded-[2rem] border border-slate-200 shadow-stack-1 p-5 md:p-6 lg:p-6 xl:p-10 mb-[60vh] z-10 will-change-transform">
+
+                        <div class="flex flex-col lg:flex-row h-full gap-6 lg:gap-20">
+                            <!-- LEFT SIDE PART -->
+                            <div class="w-full lg:w-[200px] xl:w-[260px] shrink-0 pt-2 lg:pt-4 flex flex-col md:flex-row lg:flex-col gap-4 md:gap-6 lg:gap-0 items-start md:items-center lg:items-start">
+                                <div class="flex items-center gap-4 lg:block">
+                                    <div
+                                        class="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-[#186AAB] font-bold text-lg lg:text-xl lg:mb-6 shadow-sm shrink-0">
+                                        01</div>
+                                    <h3 class="text-2xl md:text-3xl lg:text-4xl font-bold text-slate-900 lg:mb-6 tracking-tight">Plugin</h3>
+                                </div>
+                                <p class="text-slate-500 leading-relaxed text-sm md:text-[15px] flex-1">
+                                    Quick Integration. No Developer Required. Simply connect your store and let Flomerz
+                                    handle the rest.
+                                </p>
+                            </div>
+
+                            <!-- RIGHT SIDE PART (Interactive UI) -->
+                            <div id="p1-right-panel"
+                                class="flex-1 min-h-[400px] lg:min-h-0 min-w-0 bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_10px_30px_rgba(0,0,0,0.02)] p-4 md:p-6 overflow-hidden flex flex-col relative justify-center transition-all duration-700">
+
+                                <div class="flex justify-between items-center border-b border-slate-50 pb-3 mb-6">
+                                    <div
+                                        class="flex items-center gap-2 text-[#186AAB] font-semibold text-[11px] uppercase tracking-wider">
+                                        <i data-lucide="plug" class="w-3.5 h-3.5"></i> connection status
+                                    </div>
+                                    <div
+                                        class="flex items-center gap-1.5 bg-blue-50 text-[#186AAB] px-2.5 py-1 rounded-full text-[10px] font-bold border border-blue-100">
+                                        <div class="w-1.5 h-1.5 bg-[#186AAB] rounded-full animate-pulse-ring relative">
+                                        </div> System Ready
+                                    </div>
+                                </div>
+
+                                <!-- THE UPGRADED ABSTRACT STAGE -->
+                                <div
+                                    class="relative flex-1 flex flex-col items-center justify-center bg-[#F8FAFC] rounded-2xl border border-slate-100 shadow-inner overflow-hidden z-20 pb-4">
+
+                                    <!-- Blueprint Dot Grid -->
+                                    <div class="absolute inset-0 bg-grid-pattern opacity-60"></div>
+
+                                    <!-- Nodes and Wire Layer -->
+                                    <div class="flex items-center justify-center w-full relative z-20 h-[150px] scale-[0.85] sm:scale-100 lg:scale-[0.85] xl:scale-100 origin-center">
+
+                                        <!-- WIRE & PLUG LAYER (Z-10) -->
+                                        <div
+                                            class="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
+
+                                            <!-- The Socket on the AI Node -->
+                                            <div
+                                                class="absolute left-[calc(50%+90px)] -translate-x-full w-3 h-8 bg-slate-800 rounded border border-slate-700 shadow-[inset_2px_0_4px_rgba(0,0,0,0.5)] flex flex-col items-center justify-center gap-1.5 z-10">
+                                                <div class="w-1.5 h-1 bg-black rounded-full shadow-inner"></div>
+                                                <div class="w-1.5 h-1 bg-black rounded-full shadow-inner"></div>
+                                            </div>
+
+                                            <!-- The Moving Wire & Plug -->
+                                            <div id="p1-wire-container"
+                                                class="absolute left-[calc(50%-100px)] flex items-center transition-all duration-400 ease-in-out z-20"
+                                                style="width: 90px;">
+                                                <!-- The Cable -->
+                                                <div id="p1-wire"
+                                                    class="flex-1 h-2.5 bg-slate-200 border-y border-slate-300 transition-colors duration-500 relative overflow-hidden shadow-inner">
+                                                    <!-- Straight Neon Laser Data Streams -->
+                                                    <div id="p1-lasers"
+                                                        class="absolute inset-0 opacity-0 transition-opacity duration-300">
+                                                        <div
+                                                            class="absolute top-[1px] left-0 h-[1px] w-12 bg-gradient-to-r from-transparent via-[#00F0FF] to-white animate-laser-1">
+                                                        </div>
+                                                        <div
+                                                            class="absolute top-[4px] left-0 h-[2px] w-20 bg-gradient-to-r from-transparent via-[#186AAB] to-[#00F0FF] animate-laser-2">
+                                                        </div>
+                                                        <div
+                                                            class="absolute top-[7px] left-0 h-[1px] w-16 bg-gradient-to-r from-transparent via-[#00F0FF] to-white animate-laser-3">
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <!-- The Plug Head -->
+                                                <div id="p1-plug"
+                                                    class="w-6 h-7 bg-white border-2 border-slate-300 rounded shadow-md relative transition-colors duration-500 flex flex-col justify-center items-end pr-0.5 gap-1.5 shrink-0 z-30">
+                                                    <!-- The Prongs -->
+                                                    <div
+                                                        class="absolute -right-2 top-1/2 -translate-y-1/2 flex flex-col gap-[5px]">
+                                                        <div id="p1-prong-1"
+                                                            class="w-2.5 h-[2px] bg-slate-400 transition-colors duration-500 rounded-r-sm">
+                                                        </div>
+                                                        <div id="p1-prong-2"
+                                                            class="w-2.5 h-[2px] bg-slate-400 transition-colors duration-500 rounded-r-sm">
+                                                        </div>
+                                                    </div>
+                                                    <!-- Grip Detail -->
+                                                    <div id="p1-plug-grip"
+                                                        class="w-1 h-3 bg-slate-200 rounded-full transition-colors duration-500">
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- NODES LAYER (Z-20) -->
+                                        <div
+                                            class="flex items-center justify-between w-full max-w-[440px] z-20 relative px-2">
+
+                                            <!-- Left Node: Your Store -->
+                                            <div id="p1-node-store"
+                                                class="w-[110px] sm:w-[100px] h-[120px] bg-white rounded-3xl border border-slate-200 shadow-floating flex flex-col items-center justify-center gap-4 relative z-30 transition-transform duration-700 ease-in-out">
+                                                <div
+                                                    class="w-14 h-14 bg-slate-50 rounded-2xl border border-slate-100 flex items-center justify-center text-slate-700 shadow-inner">
+                                                    <i data-lucide="shopping-bag" class="w-6 h-6"></i>
+                                                </div>
+                                                <span
+                                                    class="text-[12px] sm:text-[13px] font-bold text-slate-700 tracking-wide">Your
+                                                    Store</span>
+                                            </div>
+
+                                            <!-- Right Node: Flomerz AI -->
+                                            <div id="p1-node-ai"
+                                                class="w-[110px] sm:w-[100px] h-[120px] bg-[#0A0F1A] rounded-3xl border border-slate-800 shadow-[0_16px_32px_rgba(0,0,0,0.15)] flex flex-col items-center justify-center gap-4 transition-all duration-700 ease-in-out relative overflow-hidden group z-30">
+                                                <div id="p1-node-ai-glow"
+                                                    class="absolute inset-0 bg-gradient-to-br from-brand-blue/30 to-transparent opacity-0 transition-opacity duration-400">
+                                                </div>
+
+                                                <div
+                                                    class="w-14 h-14 bg-[#111827] rounded-2xl border border-white/5 flex items-center justify-center text-brand-blue relative z-10 shadow-[0_0_15px_rgba(24,106,171,0.2)]">
+
+                                                    <img src="./assets/logo.png">
+                                                </div>
+                                                <span
+                                                    class="text-[12px] sm:text-[13px] font-bold text-white relative z-10 tracking-wide">Flomerz
+                                                    AI</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Connect Button (Now fully inline, not absolute) -->
+                                    <div class="relative z-30 mt-8 flex justify-center">
+                                        <button id="p1-connect-btn"
+                                            class="bg-white border-2 border-slate-200 text-slate-500 font-bold text-[13px] px-8 py-3 rounded-full shadow-sm transition-all duration-300 flex items-center gap-2 hover:border-slate-300 hover:shadow-md">
+                                            <i data-lucide="link" class="w-4 h-4"></i> Connect Your Store
+                                        </button>
+                                    </div>
+
+                                    <!-- NEW: Inline Sync Data Terminal Wrapper (Expands down natively) -->
+                                    <div id="p1-terminal-wrapper"
+                                        class="w-full max-w-[420px] overflow-hidden transition-all duration-400 ease-in-out flex flex-col items-center relative z-40"
+                                        style="max-height: 0px; opacity: 0; margin-top: 0px;">
+                                        <div
+                                            class="w-full bg-white rounded-xl border border-slate-200 shadow-sm p-4 text-left mt-4">
+                                            <!-- Header -->
+                                            <div class="flex justify-between items-center mb-3">
+                                                <div class="flex items-center gap-2.5">
+                                                    <i id="p1-sync-icon" data-lucide="database"
+                                                        class="w-4 h-4 text-brand-blue transition-colors"></i>
+                                                    <span id="p1-sync-title"
+                                                        class="text-xs font-bold text-slate-800 transition-colors">Syncing
+                                                        Catalog...</span>
+                                                </div>
+                                                <span id="p1-sync-pct"
+                                                    class="text-sm font-black text-brand-green">0%</span>
+                                            </div>
+                                            <!-- Progress Bar -->
+                                            <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden mb-3">
+                                                <div id="p1-sync-bar"
+                                                    class="h-full bg-gradient-to-r from-brand-blue to-brand-green w-0 transition-all ease-linear">
+                                                </div>
+                                            </div>
+                                            <!-- Logs -->
+                                            <div class="font-mono text-[9px] space-y-1.5 pl-1 tracking-tight">
+                                                <div id="p1-log-1" class="text-slate-500 opacity-0 transition-opacity">
+                                                    &gt;
+                                                    Indexing SKU-4921...</div>
+                                                <div id="p1-log-2" class="text-blue-500 opacity-0 transition-opacity">
+                                                    &gt;
+                                                    Generated Vector: [Shoes, Running, Red]</div>
+                                                <div id="p1-log-3" class="text-slate-500 opacity-0 transition-opacity">
+                                                    &gt;
+                                                    Indexing SKU-4922...</div>
+                                                <div id="p1-log-4"
+                                                    class="text-brand-green font-bold opacity-0 transition-opacity">&gt;
+                                                    Sync
+                                                    Complete. 15,400 Products Active.</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Animated Cursor for Card 1 -->
+                                <div id="p1-cursor"
+                                    class="absolute z-50 w-6 h-6 transition-all duration-400 ease-in-out drop-shadow-md pointer-events-none"
+                                    style="top: 80%; left: 80%;">
+                                    <svg viewBox="0 0 24 24" fill="none">
+                                        <path d="M4 4L11 22L13.5 15.5L21 13L4 4Z" fill="black" stroke="white"
+                                            stroke-width="2" stroke-linejoin="round" />
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 2: GO LIVE -->
+                    <div id="stack-card-2"
+                        class="sticky top-[100px] w-full h-[500px] bg-white rounded-[2rem] border border-slate-200 shadow-stack-1 p-5 md:p-6 lg:p-6 xl:p-10 mb-[60vh] z-20 will-change-transform">
+
+                        <div class="flex flex-col lg:flex-row h-full gap-6 lg:gap-20">
+                            <!-- LEFT SIDE PART -->
+                            <div class="w-full lg:w-[200px] xl:w-[260px] shrink-0 pt-2 lg:pt-4 flex flex-col md:flex-row lg:flex-col gap-4 md:gap-6 lg:gap-0 items-start md:items-center lg:items-start">
+                                <div class="flex items-center gap-4 lg:block">
+                                    <div
+                                        class="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-[#186AAB] font-bold text-lg lg:text-xl lg:mb-6 shadow-sm shrink-0">
+                                        02</div>
+                                    <h3 class="text-2xl md:text-3xl lg:text-4xl font-bold text-slate-900 lg:mb-6 tracking-tight">Go Live</h3>
+                                </div>
+                                <p class="text-slate-500 leading-relaxed text-sm md:text-[15px] flex-1">
+                                    AI Immediately Indexes Your Catalog. Customers Instantly See Smarter, Typo-Tolerant
+                                    Search Results.
+                                </p>
+                            </div>
+
+                            <!-- RIGHT SIDE PART (Interactive UI) -->
+                            <div id="p2-right-panel"
+                                class="flex-1 min-h-[400px] lg:min-h-0 min-w-0 bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_10px_30px_rgba(0,0,0,0.02)] p-4 md:p-5 overflow-hidden flex flex-col relative transition-all duration-700">
+                                <!-- Top Bar -->
+                                <div class="flex justify-between items-center border-b border-slate-50 pb-3 mb-4">
+                                    <div
+                                        class="flex items-center gap-2 text-[#186AAB] font-semibold text-[11px] uppercase tracking-wider">
+                                        <i data-lucide="sparkles" class="w-3.5 h-3.5"></i> search preview
+                                    </div>
+                                    <div
+                                        class="flex items-center gap-1.5 bg-green-50 text-[#70BC55] px-2.5 py-1 rounded-full text-[10px] font-bold border border-green-100">
+                                        <div class="w-1.5 h-1.5 bg-[#70BC55] rounded-full animate-pulse-ring relative">
+                                        </div> Live in real time
+                                    </div>
+                                </div>
+
+                                <div class="flex gap-4 flex-1 min-h-0">
+                                    <!-- Sidebar Filters (Detailed & Compact) -->
+                                    <div
+                                        class="w-[160px] shrink-0 border-r border-slate-100 pr-4 hidden lg:flex flex-col gap-2 overflow-y-hidden">
+                                        <!-- Header -->
+                                        <div class="flex justify-between items-center pb-1">
+                                            <span
+                                                class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">Filters</span>
+                                            <button class="text-[9px] font-bold text-[#186AAB] hover:underline">Clear
+                                                All</button>
+                                        </div>
+
+                                        <!-- Category -->
+                                        <div class="py-1.5 border-t border-slate-50">
+                                            <h5 class="text-[10px] font-bold text-slate-900 mb-1.5">Category</h5>
+                                            <div class="space-y-1.5">
+                                                <div
+                                                    class="flex items-center justify-between text-[9px] font-medium text-slate-600">
+                                                    <div class="flex items-center gap-1.5">
+                                                        <div
+                                                            class="w-3.5 h-3.5 rounded bg-[#186AAB] flex items-center justify-center shadow-sm">
+                                                            <i data-lucide="check" class="w-2.5 h-2.5 text-white"></i>
+                                                        </div>
+                                                        All
+                                                    </div>
+                                                    <span class="text-slate-400">(1,230)</span>
+                                                </div>
+
+                                                <div
+                                                    class="flex items-center justify-between text-[9px] font-medium text-slate-400">
+                                                    <div class="flex items-center gap-1.5">
+                                                        <div
+                                                            class="w-3.5 h-3.5 border border-slate-200 rounded bg-white">
+                                                        </div>
+                                                        Jackets
+                                                    </div>
+                                                    <span class="text-slate-300">(1,230)</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Price -->
+                                        <div class="py-1.5 border-t border-slate-50">
+                                            <h5 class="text-[10px] font-bold text-slate-900 mb-2">Price</h5>
+                                            <div class="px-0.5">
+                                                <!-- Histogram Bars -->
+                                                <div
+                                                    class="flex items-end justify-between h-5 gap-[1.5px] mb-[-2px] px-1">
+                                                    <div class="flex-1 bg-blue-50 h-[15%] rounded-t-sm"></div>
+                                                    <div class="flex-1 bg-blue-50 h-[25%] rounded-t-sm"></div>
+                                                    <div class="flex-1 bg-blue-50 h-[20%] rounded-t-sm"></div>
+                                                    <div class="flex-1 bg-[#90CAF9] h-[45%] rounded-t-sm"></div>
+                                                    <div class="flex-1 bg-[#90CAF9] h-[75%] rounded-t-sm"></div>
+                                                    <div class="flex-1 bg-[#90CAF9] h-[85%] rounded-t-sm"></div>
+                                                    <div class="flex-1 bg-[#90CAF9] h-[95%] rounded-t-sm"></div>
+                                                    <div class="flex-1 bg-[#90CAF9] h-[65%] rounded-t-sm"></div>
+                                                    <div class="flex-1 bg-blue-50 h-[25%] rounded-t-sm"></div>
+                                                    <div class="flex-1 bg-blue-50 h-[15%] rounded-t-sm"></div>
+                                                </div>
+                                                <!-- Range Slider -->
+                                                <div class="relative h-4 flex items-center mb-2">
+                                                    <div class="absolute w-full h-0.5 bg-blue-50 rounded-full"></div>
+                                                    <div class="absolute left-[20%] right-[20%] h-0.5 bg-[#186AAB]">
+                                                    </div>
+                                                    <div
+                                                        class="absolute left-[20%] w-3 h-3 bg-white border border-[#186AAB] rounded-full shadow-sm z-10">
+                                                    </div>
+                                                    <div
+                                                        class="absolute right-[20%] w-3 h-3 bg-white border border-[#186AAB] rounded-full shadow-sm z-10">
+                                                    </div>
+                                                </div>
+                                                <!-- Price Inputs -->
+                                                <div class="flex gap-1.5">
+                                                    <div
+                                                        class="flex-1 h-6 border border-slate-100 rounded bg-white flex items-center justify-center text-[9px] font-bold text-slate-700 shadow-sm">
+                                                        $0</div>
+                                                    <div
+                                                        class="flex-1 h-6 border border-slate-100 rounded bg-white flex items-center justify-center text-[9px] font-bold text-slate-700 shadow-sm">
+                                                        $50</div>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Brand -->
+                                        <div class="py-1.5 border-t border-slate-50">
+                                            <h5 class="text-[10px] font-bold text-slate-900 mb-1.5">Brand</h5>
+                                            <div class="space-y-1.5">
+                                                <div
+                                                    class="flex items-center justify-between text-[9px] font-medium text-slate-600">
+                                                    <div class="flex items-center gap-1.5">
+                                                        <div
+                                                            class="w-3.5 h-3.5 rounded bg-[#186AAB] flex items-center justify-center shadow-sm">
+                                                            <i data-lucide="check" class="w-2.5 h-2.5 text-white"></i>
+                                                        </div>
+                                                        Nordic Wear
+                                                    </div>
+                                                    <span class="text-slate-400">(132)</span>
+                                                </div>
+                                                <div
+                                                    class="flex items-center justify-between text-[9px] font-medium text-slate-400">
+                                                    <div class="flex items-center gap-1.5">
+                                                        <div
+                                                            class="w-3.5 h-3.5 border border-slate-200 rounded bg-white">
+                                                        </div>
+                                                        Peak Perf.
+                                                    </div>
+                                                    <span class="text-slate-300">(10)</span>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Size -->
+                                        <div class="py-1.5 border-t border-slate-50">
+                                            <h5 class="text-[10px] font-bold text-slate-900 mb-1.5">Size</h5>
+                                            <div class="grid grid-cols-5 gap-1">
+                                                <button
+                                                    class="h-6 border border-slate-100 rounded flex items-center justify-center text-[8px] font-bold text-slate-500 bg-white shadow-sm">XS</button>
+                                                <button
+                                                    class="h-6 border border-slate-100 rounded flex items-center justify-center text-[8px] font-bold text-slate-500 bg-white shadow-sm">S</button>
+                                                <button
+                                                    class="h-6 bg-[#186AAB] text-white rounded flex items-center justify-center text-[8px] font-bold shadow-sm">M</button>
+                                                <button
+                                                    class="h-6 border border-slate-100 rounded flex items-center justify-center text-[8px] font-bold text-slate-500 bg-white shadow-sm">L</button>
+                                                <button
+                                                    class="h-6 border border-slate-100 rounded flex items-center justify-center text-[8px] font-bold text-slate-500 bg-white shadow-sm">XL</button>
+                                            </div>
+                                        </div>
+
+                                        <!-- Color -->
+                                        <div class="py-1.5 border-t border-slate-50 last:border-b-0">
+                                            <h5 class="text-[10px] font-bold text-slate-900 mb-1.5">Color</h5>
+                                            <div class="flex flex-wrap gap-2">
+                                                <div
+                                                    class="w-4 h-4 rounded-full bg-[#0F172A] border border-white ring-1 ring-[#3b82f6] shadow-sm">
+                                                </div>
+                                                <div class="w-4 h-4 rounded-full bg-[#3B82F6]"></div>
+                                                <div class="w-4 h-4 rounded-full bg-[#EF4444]"></div>
+                                                <div class="w-4 h-4 rounded-full bg-[#22C55E]"></div>
+                                                <div class="w-4 h-4 rounded-full bg-[#EAB308]"></div>
+                                                <div class="w-4 h-4 rounded-full bg-[#CBD5E1]"></div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Main Search Area -->
+                                    <div class="flex-1 min-w-0 flex flex-col relative">
+                                        <!-- Search Area Wrapper -->
+                                        <div class="relative z-30 mb-3">
+                                            <div class="flex gap-2 items-center">
+                                                <!-- Search Bar -->
+                                                <div id="p2-search"
+                                                    class="flex-1 bg-slate-50/50 border border-slate-200 rounded-lg px-3 py-1.5 flex items-center justify-between transition-all duration-500 relative">
+                                                    <div class="flex items-center gap-2 flex-1 min-w-0">
+                                                        <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400"></i>
+                                                        <div id="p2-text"
+                                                            class="text-slate-800 font-medium text-sm truncate">witer
+                                                            jac</div>
+                                                    </div>
+                                                    <div class="flex items-center gap-2 shrink-0">
+                                                        <i data-lucide="camera"
+                                                            class="w-3.5 h-3.5 text-slate-400 cursor-pointer hover:text-[#186AAB] transition-colors"></i>
+                                                        <div id="p2-search-btn"
+                                                            class="w-7 h-7 bg-[#186AAB] rounded-md flex items-center justify-center text-white shadow-sm cursor-pointer hover:bg-[#145a91] transition-all">
+                                                            <i data-lucide="search" class="w-3.5 h-3.5"></i>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <!-- AI Toggle Side -->
+                                                <button id="p2-ai-btn"
+                                                    class="bg-slate-100 text-slate-400 font-bold text-[10px] px-3 h-[38px] rounded-lg flex items-center gap-1.5 transition-all duration-300 shadow-sm border border-slate-200 shrink-0">
+                                                    <i data-lucide="sparkles" class="w-3 h-2"></i> AI Ranked
+                                                </button>
+                                            </div>
+
+                                            <!-- Autocomplete Results -->
+                                            <div id="p2-autocomplete"
+                                                class="absolute top-full left-0 right-[100px] mt-1 bg-white rounded-lg border border-slate-100 shadow-xl opacity-0 translate-y-2 pointer-events-none transition-all duration-300 overflow-hidden">
+                                                <div
+                                                    class="p-2 border-b border-slate-50 flex items-center gap-2 text-[10px] font-bold text-slate-400">
+                                                    <i data-lucide="sparkles" class="w-3 h-3 text-[#186AAB]"></i> AI
+                                                    SUGGESTIONS
+                                                </div>
+                                                <div id="p2-auto-item-1"
+                                                    class="p-2 bg-slate-50/50 text-xs text-slate-700 font-medium flex items-center gap-2 border-b border-slate-50 transition-colors">
+                                                    <i data-lucide="search" class="w-3 h-3 text-slate-300"></i> winter
+                                                    jacket
+                                                </div>
+                                                <div id="p2-auto-item-2"
+                                                    class="p-2 text-xs text-slate-600 font-medium flex items-center gap-2 border-b border-slate-50 hover:bg-slate-50">
+                                                    <i data-lucide="search" class="w-3 h-3 text-slate-300"></i> winter
+                                                    parka
+                                                </div>
+                                                <div id="p2-auto-item-3"
+                                                    class="p-2 text-xs text-slate-600 font-medium flex items-center gap-2 hover:bg-slate-50">
+                                                    <i data-lucide="search" class="w-3 h-3 text-slate-300"></i> winter
+                                                    coats
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Filter Tags (Compact with Icons) -->
+                                        <div class="flex gap-1 mt-2 mb-3">
+                                            <div
+                                                class="px-1.5 py-0.5 bg-slate-50 border border-slate-100 rounded text-[8px] font-bold text-slate-500 flex items-center gap-1">
+                                                Jackets <i data-lucide="x" class="w-2.5 h-2.5"></i>
+                                            </div>
+                                            <div
+                                                class="px-1.5 py-0.5 bg-slate-50 border border-slate-100 rounded text-[8px] font-bold text-slate-500 flex items-center gap-1">
+                                                Under $50 <i data-lucide="x" class="w-2.5 h-2.5"></i>
+                                            </div>
+                                        </div>
+
+                                        <!-- Results Content (No Scroll) -->
+                                        <div class="flex-1 overflow-hidden relative">
+                                            <!-- Typo State -->
+                                            <div id="p2-zero"
+                                                class="absolute inset-0 flex flex-col items-center justify-center transition-opacity duration-300 z-10 bg-white">
+                                                <i data-lucide="search-x" class="w-8 h-8 text-slate-200 mb-1.5"></i>
+                                                <h4 class="text-slate-400 font-bold text-[10px]">No exact matches</h4>
+                                            </div>
+
+                                            <!-- Success State -->
+                                            <div id="p2-success"
+                                                class="opacity-0 transition-opacity duration-500 absolute inset-0 overflow-y-hidden pr-1 origin-top scale-[0.85] sm:scale-[0.95] md:scale-100 lg:scale-[0.75] xl:scale-[0.9] 2xl:scale-100">
+                                                <div class="mb-2 lg:mb-1.5 xl:mb-3">
+                                                    <div class="flex justify-between items-center mb-2">
+                                                        <h4
+                                                            class="text-[9px] font-bold text-slate-400 uppercase tracking-widest">
+                                                            Recommended</h4>
+                                                        <span class="text-[8px] font-bold text-[#186AAB]">View
+                                                            All</span>
+                                                    </div>
+                                                    <div class="grid grid-cols-4 gap-2">
+                                                        <!-- Card 1 -->
+                                                        <div
+                                                            class="bg-white rounded-lg border border-slate-100 p-2 shadow-sm flex flex-col gap-1 relative overflow-hidden">
+                                                            <!-- High Margin Badge -->
+                                                            <div
+                                                                class="absolute top-1 right-1 px-1.5 py-0.5 bg-[#74C365] text-white text-[5px] font-bold rounded-full z-10">
+                                                                High Margin</div>
+                                                            <!-- AI Match Badge -->
+                                                            <div
+                                                                class="absolute top-1 left-1 px-1 py-0.5 bg-[#186AAB] text-white text-[4.5px] font-black uppercase rounded-[2px] tracking-tighter z-10">
+                                                                AI Match 98%</div>
+
+                                                            <div
+                                                                class="aspect-[4/3] bg-slate-50/50 rounded-md flex items-center justify-center overflow-hidden">
+                                                                <img src="https://images.unsplash.com/photo-1544022613-e879b7400404?auto=format&fit=crop&w=120&q=80"
+                                                                    class="w-[85%] h-[85%] object-contain mix-blend-multiply">
+                                                            </div>
+                                                            <div class="flex flex-col">
+                                                                <h5
+                                                                    class="text-[7.5px] font-bold text-slate-900 leading-tight">
+                                                                    Arctic Parka</h5>
+                                                                <p class="text-[5.5px] text-slate-400 mt-0.5">Classic
+                                                                    Heavy Snow Fit</p>
+                                                                <div class="mt-1.5 flex justify-between items-center">
+                                                                    <span
+                                                                        class="text-[8.5px] font-bold text-[#186AAB] leading-none">$299.00</span>
+                                                                    <div class="flex gap-0.5 items-center">
+                                                                        <div
+                                                                            class="w-1.5 h-1.5 rounded-full bg-slate-100 border border-slate-200">
+                                                                        </div>
+                                                                        <div
+                                                                            class="w-1.5 h-1.5 rounded-full bg-slate-700 border border-slate-700">
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <!-- Card 2 -->
+                                                        <div
+                                                            class="bg-white rounded-lg border border-slate-100 p-2 shadow-sm flex flex-col gap-1 relative overflow-hidden">
+                                                            <div
+                                                                class="absolute top-1 right-1 px-1.5 py-0.5 bg-[#74C365] text-white text-[5px] font-bold rounded-full z-10">
+                                                                High Margin</div>
+
+                                                            <div
+                                                                class="aspect-[4/3] bg-slate-50/50 rounded-md flex items-center justify-center overflow-hidden">
+                                                                <img src="https://images.unsplash.com/photo-1591047139829-d91aecb6caea?auto=format&fit=crop&w=120&q=80"
+                                                                    class="w-[85%] h-[85%] object-contain mix-blend-multiply">
+                                                            </div>
+                                                            <div class="flex flex-col">
+                                                                <h5
+                                                                    class="text-[7.5px] font-bold text-slate-900 leading-tight">
+                                                                    Wool Coat</h5>
+                                                                <p class="text-[5.5px] text-slate-400 mt-0.5">London
+                                                                    Tailored Fit</p>
+                                                                <div class="mt-1.5 flex justify-between items-center">
+                                                                    <span
+                                                                        class="text-[8.5px] font-bold text-[#186AAB] leading-none">$185.00</span>
+                                                                    <div class="flex gap-0.5 items-center">
+                                                                        <div
+                                                                            class="w-1.5 h-1.5 rounded-full bg-slate-100 border border-slate-200">
+                                                                        </div>
+                                                                        <div
+                                                                            class="w-1.5 h-1.5 rounded-full bg-amber-800 border border-amber-800">
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <!-- Card 3 -->
+                                                        <div
+                                                            class="bg-white rounded-lg border border-slate-100 p-2 shadow-sm flex flex-col gap-1 relative overflow-hidden">
+                                                            <div
+                                                                class="absolute top-1 right-1 px-1.5 py-0.5 bg-[#74C365] text-white text-[5px] font-bold rounded-full z-10">
+                                                                High Margin</div>
+
+                                                            <div
+                                                                class="aspect-[4/3] bg-slate-50/50 rounded-md flex items-center justify-center overflow-hidden">
+                                                                <img src="https://images.unsplash.com/photo-1551488831-00ddcb6c6bd3?auto=format&fit=crop&w=120&q=80"
+                                                                    class="w-[85%] h-[85%] object-contain mix-blend-multiply">
+                                                            </div>
+                                                            <div class="flex flex-col">
+                                                                <h5
+                                                                    class="text-[7.5px] font-bold text-slate-900 leading-tight">
+                                                                    Fleece Hoodie</h5>
+                                                                <p class="text-[5.5px] text-slate-400 mt-0.5">Everyday
+                                                                    comfort wear</p>
+                                                                <div class="mt-1.5 flex justify-between items-center">
+                                                                    <span
+                                                                        class="text-[8.5px] font-bold text-[#186AAB] leading-none">$45.00</span>
+                                                                    <div class="flex gap-0.5 items-center">
+                                                                        <div
+                                                                            class="w-1.5 h-1.5 rounded-full bg-slate-100 border border-slate-200">
+                                                                        </div>
+                                                                        <div
+                                                                            class="w-1.5 h-1.5 rounded-full bg-blue-500 border border-blue-500">
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <!-- Card 4 -->
+                                                        <div
+                                                            class="bg-white rounded-lg border border-slate-100 p-2 shadow-sm flex flex-col gap-1 relative overflow-hidden">
+                                                            <div
+                                                                class="absolute top-1 right-1 px-1.5 py-0.5 bg-[#74C365] text-white text-[5px] font-bold rounded-full z-10">
+                                                                High Margin</div>
+
+                                                            <div
+                                                                class="aspect-[4/3] bg-slate-50/50 rounded-md flex items-center justify-center overflow-hidden">
+                                                                <img src="https://images.unsplash.com/photo-1495105787522-5334e3ffa0ef?auto=format&fit=crop&w=120&q=80"
+                                                                    class="w-[85%] h-[85%] object-contain mix-blend-multiply">
+                                                            </div>
+                                                            <div class="flex flex-col">
+                                                                <h5
+                                                                    class="text-[7.5px] font-bold text-slate-900 leading-tight">
+                                                                    Rain Shell</h5>
+                                                                <p class="text-[5.5px] text-slate-400 mt-0.5">Outdoor
+                                                                    technical shell</p>
+                                                                <div class="mt-1.5 flex justify-between items-center">
+                                                                    <span
+                                                                        class="text-[8.5px] font-bold text-[#186AAB] leading-none">$120.00</span>
+                                                                    <div class="flex gap-0.5 items-center">
+                                                                        <div
+                                                                            class="w-1.5 h-1.5 rounded-full bg-slate-100 border border-slate-200">
+                                                                        </div>
+                                                                        <div
+                                                                            class="w-1.5 h-1.5 rounded-full bg-emerald-700 border border-emerald-700">
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+
+                                                <div>
+                                                    <h4
+                                                        class="text-[9px] font-bold text-slate-400 uppercase mb-2 tracking-widest">
+                                                        Top Matches</h4>
+                                                    <div class="grid grid-cols-4 gap-2">
+                                                        <!-- Match 1 -->
+                                                        <div
+                                                            class="bg-white rounded-lg border border-slate-100 p-2 shadow-sm flex flex-col gap-1 relative overflow-hidden">
+                                                            <div
+                                                                class="absolute top-1 right-1 px-1.5 py-0.5 bg-[#74C365] text-white text-[5px] font-bold rounded-full z-10">
+                                                                High Margin</div>
+                                                            <div
+                                                                class="aspect-[4/3] bg-slate-50/50 rounded-md flex items-center justify-center overflow-hidden">
+                                                                <img src="https://images.unsplash.com/photo-1523205771623-e0faa4d2813d?auto=format&fit=crop&w=120&q=80"
+                                                                    class="w-[85%] h-[85%] object-contain mix-blend-multiply">
+                                                            </div>
+                                                            <div class="flex flex-col">
+                                                                <h5
+                                                                    class="text-[7.5px] font-bold text-slate-800 leading-tight">
+                                                                    Denim Trucker</h5>
+                                                                <p class="text-[5.5px] text-slate-400 mt-0.5">Classic
+                                                                    indigo wash</p>
+                                                                <div class="mt-1.5 flex justify-between items-center">
+                                                                    <span
+                                                                        class="text-[8.5px] font-bold text-[#186AAB] leading-none">$89.00</span>
+                                                                    <div class="flex gap-0.5 items-center">
+                                                                        <div
+                                                                            class="w-1.5 h-1.5 rounded-full bg-slate-100 border border-slate-200">
+                                                                        </div>
+                                                                        <div
+                                                                            class="w-1.5 h-1.5 rounded-full bg-blue-900 border border-blue-900">
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <!-- Match 2 -->
+                                                        <div
+                                                            class="bg-white rounded-lg border border-slate-100 p-2 shadow-sm flex flex-col gap-1 relative overflow-hidden">
+                                                            <div
+                                                                class="absolute top-1 right-1 px-1.5 py-0.5 bg-[#74C365] text-white text-[5px] font-bold rounded-full z-10">
+                                                                High Margin</div>
+                                                            <div
+                                                                class="aspect-[4/3] bg-slate-50/50 rounded-md flex items-center justify-center overflow-hidden">
+                                                                <img src="https://images.unsplash.com/photo-1606050352227-319ce92873c9?auto=format&fit=crop&w=120&q=80"
+                                                                    class="w-[85%] h-[85%] object-contain mix-blend-multiply">
+                                                            </div>
+                                                            <div class="flex flex-col">
+                                                                <h5
+                                                                    class="text-[7.5px] font-bold text-slate-800 leading-tight">
+                                                                    Windbreaker</h5>
+                                                                <p class="text-[5.5px] text-slate-400 mt-0.5">
+                                                                    Ultra-light sport tech</p>
+                                                                <div class="mt-1.5 flex justify-between items-center">
+                                                                    <span
+                                                                        class="text-[8.5px] font-bold text-[#186AAB] leading-none">$55.00</span>
+                                                                    <div class="flex gap-0.5 items-center">
+                                                                        <div
+                                                                            class="w-1.5 h-1.5 rounded-full bg-slate-100 border border-slate-200">
+                                                                        </div>
+                                                                        <div
+                                                                            class="w-1.5 h-1.5 rounded-full bg-slate-400 border border-slate-400">
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <!-- Match 3 -->
+                                                        <div
+                                                            class="bg-white rounded-lg border border-slate-100 p-2 shadow-sm flex flex-col gap-1 relative overflow-hidden">
+                                                            <div
+                                                                class="absolute top-1 right-1 px-1.5 py-0.5 bg-[#74C365] text-white text-[5px] font-bold rounded-full z-10">
+                                                                High Margin</div>
+                                                            <div
+                                                                class="aspect-[4/3] bg-slate-50/50 rounded-md flex items-center justify-center overflow-hidden">
+                                                                <img src="https://images.unsplash.com/photo-1545591316-5645db7ccf54?auto=format&fit=crop&w=120&q=80"
+                                                                    class="w-[85%] h-[85%] object-contain mix-blend-multiply">
+                                                            </div>
+                                                            <div class="flex flex-col">
+                                                                <h5
+                                                                    class="text-[7.5px] font-bold text-slate-800 leading-tight">
+                                                                    Puffer Vest</h5>
+                                                                <p class="text-[5.5px] text-slate-400 mt-0.5">Core
+                                                                    warmth essentials</p>
+                                                                <div class="mt-1.5 flex justify-between items-center">
+                                                                    <span
+                                                                        class="text-[8.5px] font-bold text-[#186AAB] leading-none">$75.00</span>
+                                                                    <div class="flex gap-0.5 items-center">
+                                                                        <div
+                                                                            class="w-1.5 h-1.5 rounded-full bg-slate-100 border border-slate-200">
+                                                                        </div>
+                                                                        <div
+                                                                            class="w-1.5 h-1.5 rounded-full bg-red-800 border border-red-800">
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                        <!-- Match 4 -->
+                                                        <div
+                                                            class="bg-white rounded-lg border border-slate-100 p-2 shadow-sm flex flex-col gap-1 relative overflow-hidden">
+                                                            <div
+                                                                class="absolute top-1 right-1 px-1.5 py-0.5 bg-[#74C365] text-white text-[5px] font-bold rounded-full z-10">
+                                                                High Margin</div>
+                                                            <div
+                                                                class="aspect-[4/3] bg-slate-50/50 rounded-md flex items-center justify-center overflow-hidden">
+                                                                <img src="https://images.unsplash.com/photo-1551028719-00167b16eac5?auto=format&fit=crop&w=120&q=80"
+                                                                    class="w-[85%] h-[85%] object-contain mix-blend-multiply">
+                                                            </div>
+                                                            <div class="flex flex-col">
+                                                                <h5
+                                                                    class="text-[7.5px] font-bold text-slate-800 leading-tight">
+                                                                    Leather Biker</h5>
+                                                                <p class="text-[5.5px] text-slate-400 mt-0.5">Authentic
+                                                                    vintage leather</p>
+                                                                <div class="mt-1.5 flex justify-between items-center">
+                                                                    <span
+                                                                        class="text-[8.5px] font-bold text-[#186AAB] leading-none">$450.00</span>
+                                                                    <div class="flex gap-0.5 items-center">
+                                                                        <div
+                                                                            class="w-1.5 h-1.5 rounded-full bg-slate-100 border border-slate-200">
+                                                                        </div>
+                                                                        <div
+                                                                            class="w-1.5 h-1.5 rounded-full bg-black border border-black">
+                                                                        </div>
+                                                                    </div>
+                                                                </div>
+                                                            </div>
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+
+
+                                <!-- Animated Cursor -->
+                                <div id="p2-cursor"
+                                    class="absolute z-50 w-5 h-5 transition-all duration-700 ease-in-out drop-shadow-md pointer-events-none"
+                                    style="top: 80%; left: 80%;">
+                                    <svg viewBox="0 0 24 24" fill="none">
+                                        <path d="M4 4L11 22L13.5 15.5L21 13L4 4Z" fill="black" stroke="white"
+                                            stroke-width="2" stroke-linejoin="round" />
+                                    </svg>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- CARD 3: IMPACT -->
+                    <div id="stack-card-3"
+                        class="sticky top-[100px] w-full h-[500px] bg-white rounded-[2rem] border border-slate-200 shadow-stack-1 p-5 md:p-6 lg:p-6 xl:p-10 mb-[60vh] z-30 will-change-transform">
+
+                        <div class="flex flex-col lg:flex-row h-full gap-6 lg:gap-20">
+                            <!-- LEFT SIDE PART -->
+                            <div class="w-full lg:w-[200px] xl:w-[260px] shrink-0 pt-2 lg:pt-4 flex flex-col md:flex-row lg:flex-col gap-4 md:gap-6 lg:gap-0 items-start md:items-center lg:items-start">
+                                <div class="flex items-center gap-4 lg:block">
+                                    <div
+                                        class="w-10 h-10 lg:w-12 lg:h-12 rounded-xl bg-blue-50 border border-blue-100 flex items-center justify-center text-[#186AAB] font-bold text-lg lg:text-xl lg:mb-6 shadow-sm shrink-0">
+                                        03</div>
+                                    <h3 class="text-2xl md:text-3xl lg:text-4xl font-bold text-slate-900 lg:mb-6 tracking-tight">Impact</h3>
+                                </div>
+                                <p class="text-slate-500 leading-relaxed text-sm md:text-[15px] flex-1">
+                                    Measure results that matter. Real-time analytics showing how AI Search transforms
+                                    your customer experience and boosts revenue.
+                                </p>
+                            </div>
+
+                            <!-- RIGHT SIDE PART (Interactive Dashboard) -->
+                            <div id="p3-right-panel"
+                                class="flex-1 min-h-[400px] lg:min-h-0 min-w-0 bg-white rounded-[1.5rem] border border-slate-100 shadow-[0_10px_30px_rgba(0,0,0,0.02)] p-4 lg:p-6 flex flex-col relative justify-center transition-all duration-700">
+
+                                <div class="flex justify-between items-center border-b border-slate-50 pb-3 mb-6">
+                                    <div
+                                        class="flex items-center gap-2 text-[#186AAB] font-semibold text-[11px] uppercase tracking-wider">
+                                        <i data-lucide="bar-chart-3" class="w-3.5 h-3.5"></i> impact analytics
+                                    </div>
+                                    <div
+                                        class="flex items-center gap-1.5 bg-blue-50 text-[#186AAB] px-2.5 py-1 rounded-full text-[10px] font-bold border border-blue-100">
+                                        <div class="w-1.5 h-1.5 bg-[#186AAB] rounded-full animate-pulse-ring relative">
+                                        </div> Live Data Feed
+                                    </div>
+                                </div>
+
+                                <!-- THE UPGRADED ABSTRACT STAGE -->
+                                <div
+                                    class="relative flex-1 flex flex-col items-center justify-center bg-[#F8FAFC] rounded-2xl border border-slate-100 shadow-inner z-20 pb-4">
+
+                                    <!-- Blueprint Dot Grid -->
+                                    <div class="absolute inset-0 bg-grid-pattern opacity-40"></div>
+
+                                    <!-- Main Panel: Top Bought Products -->
+                                    <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full flex justify-center scale-[0.75] sm:scale-100 lg:scale-[0.85] xl:scale-100 pointer-events-none z-20">
+                                        <div id="p3-main-panel"
+                                            class="w-[95%] sm:w-[85%] lg:w-[75%] bg-white/95 backdrop-blur-md rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.04),0_20px_40px_rgba(0,0,0,0.06)] p-4 lg:p-8 border border-slate-200/60 transition-all duration-700 opacity-0 pointer-events-auto">
+                                        <h4
+                                            class="text-lg lg:text-xl font-bold text-[#1a1f36] mb-4 lg:mb-8 font-work tracking-tight">
+                                            Top
+                                            Bought Products</h4>
+                                        <div class="space-y-3 lg:space-y-5">
+                                            <div
+                                                class="grid grid-cols-[2fr_1fr_1fr_1fr] text-[9px] lg:text-[10px] font-bold text-gray-400 uppercase tracking-widest pb-3 border-b border-gray-100">
+                                                <div class="col-span-1">Product Name</div>
+                                                <div class="text-center">Clicks</div>
+                                                <div class="text-center">Sold</div>
+                                                <div class="text-center">Revenue</div>
+                                            </div>
+                                            <!-- Row 1 -->
+                                            <div
+                                                class="p3-row grid grid-cols-[2fr_1fr_1fr_1fr] items-center text-[11px] lg:text-[13px] font-medium text-slate-600 opacity-0 translate-x-3 transition-all duration-500">
+                                                <div class="flex items-center gap-2 lg:gap-4">
+                                                    <div
+                                                        class="w-8 h-8 lg:w-11 lg:h-11 bg-gray-50 rounded-lg overflow-hidden border border-gray-100">
+                                                        <img src="https://images.unsplash.com/photo-1503602642458-232111445657?auto=format&fit=crop&q=80&w=100&h=100"
+                                                            class="w-full h-full object-cover mix-blend-multiply opacity-80"
+                                                            alt="Product">
+                                                    </div>
+                                                    <div class="flex flex-col gap-1 lg:gap-1.5">
+                                                        <div class="w-16 lg:w-24 h-1.5 lg:h-2 bg-gray-100 rounded-full">
+                                                        </div>
+                                                        <div class="w-10 lg:w-16 h-1 lg:h-2 bg-gray-50 rounded-full">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="text-center font-bold text-[#1a1f36]" id="p3-c-1">0</div>
+                                                <div class="text-center font-bold text-[#1a1f36]" id="p3-s-1">0</div>
+                                                <div class="text-center font-bold text-[#1a1f36]" id="p3-r-1">$0</div>
+                                            </div>
+                                            <!-- Row 2 -->
+                                            <div
+                                                class="p3-row grid grid-cols-[2fr_1fr_1fr_1fr] items-center text-[11px] lg:text-[13px] font-medium text-slate-600 opacity-0 translate-x-3 transition-all duration-500">
+                                                <div class="flex items-center gap-2 lg:gap-4">
+                                                    <div
+                                                        class="w-8 h-8 lg:w-11 lg:h-11 bg-gray-50 rounded-lg overflow-hidden border border-gray-100">
+                                                        <img src="https://images.unsplash.com/photo-1505843490538-5133c6c7d0e1?auto=format&fit=crop&q=80&w=100&h=100"
+                                                            class="w-full h-full object-cover mix-blend-multiply opacity-80"
+                                                            alt="Product">
+                                                    </div>
+                                                    <div class="flex flex-col gap-1 lg:gap-1.5">
+                                                        <div class="w-12 lg:w-20 h-1.5 lg:h-2 bg-gray-100 rounded-full">
+                                                        </div>
+                                                        <div class="w-8 lg:w-12 h-1 lg:h-2 bg-gray-50 rounded-full">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="text-center font-bold text-[#1a1f36]" id="p3-c-2">0</div>
+                                                <div class="text-center font-bold text-[#1a1f36]" id="p3-s-2">0</div>
+                                                <div class="text-center font-bold text-[#1a1f36]" id="p3-r-2">$0</div>
+                                            </div>
+                                            <!-- Row 3 -->
+                                            <div
+                                                class="p3-row grid grid-cols-[2fr_1fr_1fr_1fr] items-center text-[11px] lg:text-[13px] font-medium text-slate-600 opacity-0 translate-x-3 transition-all duration-500">
+                                                <div class="flex items-center gap-2 lg:gap-4">
+                                                    <div
+                                                        class="w-8 h-8 lg:w-11 lg:h-11 bg-gray-50 rounded-lg overflow-hidden border border-gray-100">
+                                                        <img src="https://images.unsplash.com/photo-1592078615290-033ee584e267?auto=format&fit=crop&q=80&w=100&h=100"
+                                                            class="w-full h-full object-cover mix-blend-multiply opacity-80"
+                                                            alt="Product">
+                                                    </div>
+                                                    <div class="flex flex-col gap-1 lg:gap-1.5">
+                                                        <div class="w-20 lg:w-28 h-1.5 lg:h-2 bg-gray-100 rounded-full">
+                                                        </div>
+                                                        <div class="w-14 lg:w-20 h-1 lg:h-2 bg-gray-50 rounded-full">
+                                                        </div>
+                                                    </div>
+                                                </div>
+                                                <div class="text-center font-bold text-[#1a1f36]" id="p3-c-3">0</div>
+                                                <div class="text-center font-bold text-[#1a1f36]" id="p3-s-3">0</div>
+                                                <div class="text-center font-bold text-[#1a1f36]" id="p3-r-3">$0</div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Floating Card: Conversion Rate -->
+                                    <div class="absolute top-[5%] lg:top-[5%] right-0 lg:-right-10 scale-[0.75] sm:scale-100 lg:scale-[0.85] xl:scale-100 origin-top-right z-30 pointer-events-none">
+                                        <div id="p3-card-conv"
+                                            class="w-[130px] lg:w-[190px] bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12),0_20px_60px_rgba(0,0,0,0.08)] p-3 lg:p-5 transition-all duration-700 opacity-0 translate-y-8 border border-slate-200/60 pointer-events-auto">
+                                        <div
+                                            class="absolute -top-3 -right-3 w-8 h-8 bg-[#22c55e] rounded-full flex items-center justify-center shadow-lg border-2 border-white">
+                                            <i data-lucide="arrow-up" class="w-4 h-4 text-white stroke-[3]"></i>
+                                        </div>
+                                        <div class="flex justify-between items-start mb-2">
+                                            <h3 class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                                                Conv. Rate</h3>
+                                            <div
+                                                class="w-7 h-7 rounded-full bg-indigo-50 flex items-center justify-center text-indigo-400">
+                                                <i data-lucide="sparkles" class="w-3.5 h-3.5"></i>
+                                            </div>
+                                        </div>
+                                        <div class="text-2xl font-black text-[#1a1f36] mb-2" id="p3-val-conv">+0%</div>
+                                        <div class="h-10 w-full">
+                                            <svg viewBox="0 0 300 60" class="w-full h-full" preserveAspectRatio="none">
+                                                <defs>
+                                                    <linearGradient id="p3-green-grad-s" x1="0" y1="0" x2="0" y2="1">
+                                                        <stop offset="0%" stop-color="#22c55e" stop-opacity="0.15" />
+                                                        <stop offset="100%" stop-color="#22c55e" stop-opacity="0" />
+                                                    </linearGradient>
+                                                </defs>
+                                                <path id="p3-fill-conv" class="p3-animate-fill"
+                                                    d="M0,45 Q50,25 100,35 T200,35 T300,10 L300,60 L0,60 Z"
+                                                    fill="url(#p3-green-grad-s)"></path>
+                                                <path id="spark-conv" class="p3-animate-draw"
+                                                    d="M0,45 Q50,25 100,35 T200,35 T300,10" fill="none" stroke="#22c55e"
+                                                    stroke-width="3" stroke-linecap="round"></path>
+                                            </svg>
+                                        </div>
+                                    </div>
+
+                                    <!-- Floating Card: Zero Results -->
+                                    <div class="absolute top-[40%] lg:top-[35%] left-0 lg:-left-12 scale-[0.75] sm:scale-100 lg:scale-[0.85] xl:scale-100 origin-left z-40 pointer-events-none">
+                                        <div id="p3-card-zero"
+                                            class="w-[120px] lg:w-[170px] bg-white rounded-2xl shadow-[0_8px_30px_rgb(0,0,0,0.12),0_20px_60px_rgba(0,0,0,0.08)] p-3 lg:p-4 transition-all duration-700 opacity-0 translate-y-8 border border-white/60 pointer-events-auto">
+                                        <div class="flex justify-between items-center mb-2">
+                                            <div class="flex items-center gap-1.5">
+                                                <h3
+                                                    class="text-[10px] font-bold text-gray-400 uppercase tracking-widest">
+                                                    Zero Results</h3>
+                                            </div>
+                                            <div
+                                                class="w-7 h-7 rounded-lg bg-orange-50 flex items-center justify-center">
+                                                <i data-lucide="alert-triangle" class="w-3.5 h-3.5 text-orange-400"></i>
+                                            </div>
+                                        </div>
+                                        <div class="flex items-end justify-between">
+                                            <div class="text-2xl font-black text-[#1a1f36]" id="p3-val-zero">0%</div>
+                                            <div class="h-8 w-24">
+                                                <svg viewBox="0 0 150 50" class="w-full h-full"
+                                                    preserveAspectRatio="none">
+                                                    <defs>
+                                                        <linearGradient id="p3-red-grad" x1="0" y1="0" x2="0" y2="1">
+                                                            <stop offset="0%" stop-color="#ef4444"
+                                                                stop-opacity="0.15" />
+                                                            <stop offset="100%" stop-color="#ef4444" stop-opacity="0" />
+                                                        </linearGradient>
+                                                    </defs>
+                                                    <path id="p3-fill-zero" class="p3-animate-fill"
+                                                        d="M0,15 C30,15,40,45,75,45 C110,45,120,35,150,40 L150,50 L0,50 Z"
+                                                        fill="url(#p3-red-grad)"></path>
+                                                    <path id="spark-zero" class="p3-animate-draw"
+                                                        d="M0,15 C30,15,40,45,75,45 C110,45,120,35,150,40" fill="none"
+                                                        stroke="#ef4444" stroke-width="3" stroke-linecap="round">
+                                                    </path>
+                                                </svg>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Floating Card: Revenue Growth Chart -->
+                                    <div class="absolute bottom-[5%] lg:bottom-[5%] right-0 lg:-right-12 scale-[0.75] sm:scale-100 lg:scale-[0.85] xl:scale-100 origin-bottom-right z-20 pointer-events-none">
+                                        <div id="p3-card-graph"
+                                            class="w-[180px] lg:w-[280px] bg-white rounded-2xl shadow-[0_12px_40px_rgba(0,0,0,0.12),0_0_1px_rgba(0,0,0,0.1)] p-4 lg:p-5 transition-all duration-700 opacity-0 translate-y-8 border border-white/60 pointer-events-auto">
+                                        <div class="flex h-[110px] w-full relative">
+                                            <div
+                                                class="flex flex-col justify-between text-[8px] font-bold text-gray-300 pr-3 pb-1 relative z-10 w-6">
+                                                <span>60</span><span>40</span><span>20</span><span>0</span>
+                                            </div>
+                                            <div class="absolute inset-0 left-6 flex flex-col justify-between z-0">
+                                                <div class="w-full h-px bg-gray-50"></div>
+                                                <div class="w-full h-px bg-gray-50"></div>
+                                                <div class="w-full h-px bg-gray-50"></div>
+                                                <div class="w-full h-px bg-gray-50"></div>
+                                            </div>
+                                            <div class="flex-1 relative h-full z-10 -ml-1 mt-1">
+                                                <svg viewBox="0 0 400 200" class="w-full h-full"
+                                                    preserveAspectRatio="none">
+                                                    <defs>
+                                                        <linearGradient id="p3-green-grad-l" x1="0" y1="0" x2="0"
+                                                            y2="1">
+                                                            <stop offset="0%" stop-color="#22c55e"
+                                                                stop-opacity="0.15" />
+                                                            <stop offset="100%" stop-color="#22c55e" stop-opacity="0" />
+                                                        </linearGradient>
+                                                    </defs>
+                                                    <path id="p3-fill-main" class="p3-animate-fill"
+                                                        d="M0,180 Q80,120 120,80 T240,150 T380,20 L380,200 L0,200 Z"
+                                                        fill="url(#p3-green-grad-l)"></path>
+                                                    <path id="spark-main" class="p3-animate-draw"
+                                                        d="M0,180 Q80,120 120,80 T240,150 T380,20" fill="none"
+                                                        stroke="#22c55e" stroke-width="5" stroke-linecap="round"
+                                                        stroke-linejoin="round"></path>
+                                                </svg>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    </div>
+                                    </div>
+                                    </div>
+
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- SPACER TO PREVENT SECTION CUT-OFF -->
+    <div class="h-24 bg-white"></div>
+
+    <!-- WHY FLOMERZ: MISSION, GOALS & VALUES -->
+    <section id="about-section" class="relative bg-[#0A1628] py-24 overflow-hidden">
+        <!-- Subtle ambient glow -->
+        <div
+            class="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[600px] bg-[#186AAB]/10 rounded-full blur-[160px] pointer-events-none">
+        </div>
+
+        <div class="max-w-7xl mx-auto px-6 relative z-10">
+
+            <!-- Section Label -->
+            <div class="text-center mb-14">
+                <span
+                    class="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white/5 text-[#70BC55] border border-white/10 text-[12px] font-semibold tracking-widest uppercase mb-5">
+                    <i data-lucide="heart" class="w-3.5 h-3.5"></i> Why Flomerz
+                </span>
+                <h2 class="text-4xl md:text-[48px] font-work font-bold text-white tracking-tight leading-tight">
+                    Built on purpose,<br class="hidden md:block"> driven by impact
+                </h2>
+            </div>
+
+            <!-- MISSION + GOALS ROW  -->
+            <div class="grid grid-cols-1 md:grid-cols-[1fr_56px_1fr] gap-0 md:gap-4 items-stretch mb-8">
+
+                <!-- Mission Card -->
+                <div class="relative rounded-2xl overflow-hidden group">
+                    <!-- Gradient border wrapper -->
+                    <div
+                        class="absolute inset-0 bg-gradient-to-br from-[#70BC55] via-[#186AAB] to-[#70BC55] p-[1.5px] rounded-2xl">
+                    </div>
+                    <div
+                        class="relative bg-gradient-to-br from-[#0D1B2E] to-[#112236] rounded-[14px] p-8 lg:p-10 h-full flex flex-col min-h-[200px]">
+                        <div class="flex items-start gap-4 mb-6">
+                            <div
+                                class="w-11 h-11 rounded-xl bg-[#70BC55]/15 border border-[#70BC55]/20 flex items-center justify-center shrink-0">
+                                <i data-lucide="rocket" class="w-5 h-5 text-[#70BC55]"></i>
+                            </div>
+                            <h3 class="text-3xl font-work font-bold text-[#70BC55] tracking-tight pt-1">Mission</h3>
+                        </div>
+                        <p class="font-poppins text-[15px] text-slate-300 leading-relaxed flex-1">
+                            To Build the Intelligence Layer<br>Powering Modern Commerce.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- Plus Sign -->
+                <div class="hidden md:flex items-center justify-center">
+                    <div
+                        class="w-12 h-12 rounded-full bg-white/5 border border-white/10 flex items-center justify-center">
+                        <span class="text-xl font-bold text-slate-500">+</span>
+                    </div>
+                </div>
+                <div class="flex md:hidden items-center justify-center py-3">
+                    <span class="text-2xl font-bold text-slate-600">+</span>
+                </div>
+
+                <!-- Goals Card -->
+                <div class="relative rounded-2xl overflow-hidden group">
+                    <div
+                        class="absolute inset-0 bg-gradient-to-br from-[#186AAB] via-[#38A8E8] to-[#186AAB] p-[1.5px] rounded-2xl">
+                    </div>
+                    <div
+                        class="relative bg-gradient-to-br from-[#0D1B2E] to-[#112236] rounded-[14px] p-8 lg:p-10 h-full flex flex-col min-h-[200px]">
+                        <div class="flex items-start gap-4 mb-6">
+                            <div
+                                class="w-11 h-11 rounded-xl bg-[#186AAB]/15 border border-[#186AAB]/20 flex items-center justify-center shrink-0">
+                                <i data-lucide="flag" class="w-5 h-5 text-[#38A8E8]"></i>
+                            </div>
+                            <h3 class="text-3xl font-work font-bold text-[#38A8E8] tracking-tight pt-1">Our Goals</h3>
+                        </div>
+                        <p class="font-poppins text-[15px] text-slate-300 leading-relaxed flex-1 italic">
+                            Flomerz empowers businesses to grow faster and operate smarter with AI-driven commerce
+                            intelligence, guiding every decision from discovery to execution.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- OUR VALUES 2x2 GRID -->
+            <div class="mt-16">
+                <div class="flex items-center gap-4 mb-8">
+                    <h3 class="text-3xl md:text-4xl font-work font-bold text-white">Our Values</h3>
+                    <div class="flex-1 h-px bg-gradient-to-r from-white/10 to-transparent"></div>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+
+                    <!-- Value 1 -->
+                    <div
+                        class="relative rounded-2xl overflow-hidden group hover:scale-[1.01] transition-transform duration-300">
+                        <div
+                            class="absolute inset-0 bg-gradient-to-br from-[#70BC55] to-[#186AAB] opacity-50 group-hover:opacity-100 transition-opacity duration-400">
+                        </div>
+                        <div class="relative bg-[#0D1B2E] m-[1.5px] rounded-[14px] p-6 lg:p-8 h-full">
+                            <div class="flex items-center gap-3 mb-4">
+                                <span class="text-[#70BC55] font-work font-black text-lg leading-none">1.</span>
+                                <h4 class="font-work font-bold text-white text-sm uppercase tracking-widest">
+                                    Intelligence Over Complexity</h4>
+                            </div>
+                            <div class="space-y-2.5 font-poppins text-[13px] text-slate-400 leading-relaxed">
+                                <p>We believe technology should simplify business — not complicate it.</p>
+                                <p>We build systems that learn, adapt, and improve automatically, reducing manual
+                                    configuration and operational overhead.</p>
+                                <p class="text-slate-500 italic">If it adds complexity without adding intelligence, we
+                                    rethink it.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Value 2 -->
+                    <div
+                        class="relative rounded-2xl overflow-hidden group hover:scale-[1.01] transition-transform duration-300">
+                        <div
+                            class="absolute inset-0 bg-gradient-to-br from-[#186AAB] to-[#38A8E8] opacity-50 group-hover:opacity-100 transition-opacity duration-400">
+                        </div>
+                        <div class="relative bg-[#0D1B2E] m-[1.5px] rounded-[14px] p-6 lg:p-8 h-full">
+                            <div class="flex items-center gap-3 mb-4">
+                                <span class="text-[#38A8E8] font-work font-black text-lg leading-none">2.</span>
+                                <h4 class="font-work font-bold text-white text-sm uppercase tracking-widest">
+                                    Revenue-Driven Impact</h4>
+                            </div>
+                            <div class="space-y-2.5 font-poppins text-[13px] text-slate-400 leading-relaxed">
+                                <p>Search and discovery are not features. They are revenue engines.</p>
+                                <p>Every product decision at Flomerz is measured by its real business impact —
+                                    conversion, margin, inventory efficiency, and long-term growth.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Value 3 -->
+                    <div
+                        class="relative rounded-2xl overflow-hidden group hover:scale-[1.01] transition-transform duration-300">
+                        <div
+                            class="absolute inset-0 bg-gradient-to-br from-[#70BC55] to-teal-500 opacity-50 group-hover:opacity-100 transition-opacity duration-400">
+                        </div>
+                        <div class="relative bg-[#0D1B2E] m-[1.5px] rounded-[14px] p-6 lg:p-8 h-full">
+                            <div class="flex items-center gap-3 mb-4">
+                                <span class="text-[#70BC55] font-work font-black text-lg leading-none">3.</span>
+                                <h4 class="font-work font-bold text-white text-sm uppercase tracking-widest">Built For
+                                    Scale</h4>
+                            </div>
+                            <div class="space-y-2.5 font-poppins text-[13px] text-slate-400 leading-relaxed">
+                                <p class="font-semibold text-slate-300">We design with ambition.</p>
+                                <p>From day one, Flomerz is built to support high-SKU catalogs, high-traffic
+                                    environments, and global commerce ecosystems.</p>
+                                <p class="text-slate-500 italic">Scalability is not an upgrade — it's a foundation.</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Value 4 -->
+                    <div
+                        class="relative rounded-2xl overflow-hidden group hover:scale-[1.01] transition-transform duration-300">
+                        <div
+                            class="absolute inset-0 bg-gradient-to-br from-[#186AAB] to-[#70BC55] opacity-50 group-hover:opacity-100 transition-opacity duration-400">
+                        </div>
+                        <div class="relative bg-[#0D1B2E] m-[1.5px] rounded-[14px] p-6 lg:p-8 h-full">
+                            <div class="flex items-center gap-3 mb-4">
+                                <span class="text-[#186AAB] font-work font-black text-lg leading-none">4.</span>
+                                <h4 class="font-work font-bold text-white text-sm uppercase tracking-widest">24/7
+                                    Support</h4>
+                            </div>
+                            <div class="space-y-2.5 font-poppins text-[13px] text-slate-400 leading-relaxed">
+                                <p>We are committed to:</p>
+                                <ul class="space-y-2 mt-1">
+                                    <li class="flex items-center gap-2.5"><i data-lucide="check-circle"
+                                            class="w-4 h-4 text-[#70BC55] shrink-0"></i> 24/7 system reliability</li>
+                                    <li class="flex items-center gap-2.5"><i data-lucide="check-circle"
+                                            class="w-4 h-4 text-[#70BC55] shrink-0"></i> Rapid response support</li>
+                                    <li class="flex items-center gap-2.5"><i data-lucide="check-circle"
+                                            class="w-4 h-4 text-[#70BC55] shrink-0"></i> Proactive monitoring</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+
+    <!-- FOOTER -->
+    <footer class="bg-[#050B15] pt-10 pb-8 border-t border-white/5">
+        <div class="max-w-7xl mx-auto px-6">
+
+            <!-- CTA Section -->
+            <div
+                class="relative bg-[#0A1628] rounded-3xl p-10 lg:p-14 text-center mb-12 overflow-hidden border border-white/5">
+                <!-- Decorative Glows -->
+                <div
+                    class="absolute top-0 left-1/2 -translate-x-1/2 w-[500px] h-[300px] bg-[#186AAB]/10 rounded-full blur-[100px] pointer-events-none">
+                </div>
+
+                <h2 class="relative z-10 text-4xl lg:text-5xl font-work font-bold text-white mb-6">Keep growing with
+                    Flomerz</h2>
+                <p class="relative z-10 text-slate-400 font-poppins text-lg max-w-2xl mx-auto mb-10 leading-relaxed">
+                    The intelligence layer for modern commerce. Join thousands of brands scaling globally.
+                </p>
+                <div class="relative z-10 flex flex-col sm:flex-row items-center justify-center gap-4">
+                    <a href="https://forms.gle/cXCAmYfFDzCNU3E36"
+                        class="w-full sm:w-auto bg-[#186AAB] hover:opacity-90 text-white font-bold px-10 py-4 rounded-xl transition-all duration-300 shadow-lg shadow-blue-500/20">
+                        Get Started
+                    </a>
+                    <a href="https://forms.gle/cXCAmYfFDzCNU3E36"
+                        class="w-full sm:w-auto border border-white/20 hover:border-white/40 text-white font-bold px-10 py-4 rounded-xl transition-all duration-300">
+                        Book a Demo
+                    </a>
+                </div>
+            </div>
+
+            <!-- Footer Navigation & Socials -->
+            <div class="flex flex-col md:flex-row items-center justify-between gap-8 pb-8">
+                <div
+                    class="flex flex-wrap justify-center md:justify-start gap-8 lg:gap-12 text-white font-semibold text-[15px]">
+                    <a href="#" class="hover:text-[#38A8E8] transition-colors">Product</a>
+                    <a href="#journey-container" class="hover:text-[#38A8E8] transition-colors">Solutions</a>
+                    <a href="#" class="hover:text-[#38A8E8] transition-colors">Pricing</a>
+                    <a href="#" class="hover:text-[#38A8E8] transition-colors">Resources</a>
+                    <a href="#about-section" class="hover:text-[#38A8E8] transition-colors">Company</a>
+                </div>
+
+                <div class="flex items-center gap-4">
+                    <a href="#"
+                        class="w-11 h-11 rounded-full bg-white/5 border border-white/10 flex items-center justify-center hover:bg-[#186AAB] hover:border-[#186AAB] transition-all text-white group"
+                        aria-label="LinkedIn">
+                        <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24"
+                            fill="currentColor" class="transition-transform group-hover:scale-110">
+                            <path
+                                d="M19 0h-14c-2.761 0-5 2.239-5 5v14c0 2.761 2.239 5 5 5h14c2.761 0 5-2.239 5-5v-14c0-2.761-2.238-5-5-5zm-11 19h-3v-11h3v11zm-1.5-12.268c-.966 0-1.75-.79-1.75-1.764s.784-1.764 1.75-1.764 1.75.79 1.75 1.764-.783 1.764-1.75 1.764zm13.5 12.268h-3v-5.604c0-3.368-4-3.113-4 0v5.604h-3v-11h3v1.765c1.396-2.586 7-2.777 7 2.476v6.759z" />
+                        </svg>
+                    </a>
+                </div>
+            </div>
+
+            <!-- Global Offices Section -->
+            <div class="pt-8 border-t border-white/5 pb-12">
+                <h4 class="text-[11px] font-bold text-slate-500 uppercase tracking-[0.2em] mb-8">Global Offices</h4>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-10">
+                    <div class="flex items-start gap-4">
+                        <div
+                            class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+                            <i data-lucide="map-pin" class="w-5 h-5 text-[#1DAC60]"></i>
+                        </div>
+                        <div>
+                            <h5 class="text-white font-bold text-sm mb-1">Lalitpur Office</h5>
+                            <p class="text-slate-500 text-xs leading-relaxed">Ekantakuna-Ring Rd, <br>Lalitpur 44700,
+                                Nepal</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-4">
+                        <div
+                            class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+                            <i data-lucide="map-pin" class="w-5 h-5 text-[#38A8E8]"></i>
+                        </div>
+                        <div>
+                            <h5 class="text-white font-bold text-sm mb-1">London Office</h5>
+                            <p class="text-slate-500 text-xs leading-relaxed">71-75 Shelton Street, Covent Garden,
+                                <br>London, WC2H 9JQ, UK
+                            </p>
+                        </div>
+                    </div>
+                    <div class="flex items-start gap-4">
+                        <div
+                            class="w-10 h-10 rounded-xl bg-white/5 border border-white/10 flex items-center justify-center shrink-0">
+                            <i data-lucide="mail" class="w-5 h-5 text-[#70BC55]"></i>
+                        </div>
+                        <div>
+                            <h5 class="text-white font-bold text-sm mb-1">Office Email</h5>
+                            <p class="text-slate-400 text-xs leading-relaxed hover:text-white transition-colors">
+                                <a href="mailto:info@flomerz.com">info@flomerz.com</a>
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bottom Copyright Bar -->
+            <div class="pt-8 border-t border-white/5 flex flex-col md:flex-row items-center justify-between gap-6">
+                <p class="text-[12px] text-slate-500 font-poppins order-3 md:order-1">
+                    &copy; 2026 flomerz. All rights reserved.
+                </p>
+
+                <div class="flex items-center gap-2 order-1 md:order-2" id="footer-logo">
+                    <img src="assets/logo.png" alt="Flomerz Icon" class="h-6 w-auto opacity-80" />
+                    <span class="text-slate-400 font-bold text-sm tracking-widest uppercase">Flomerz</span>
+                </div>
+
+                <div class="flex items-center gap-6 text-[12px] font-medium text-slate-500 order-2 md:order-3">
+                    <a href="#" class="hover:text-white transition-colors">Terms of Service</a>
+                    <a href="#" class="hover:text-white transition-colors">Privacy Policy</a>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ANIMATION SCRIPT -->
+
+    <script>
+        lucide.createIcons();
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Particle Canvas Initialization
+            const canvas = document.getElementById('particle-canvas');
+            if (canvas) {
+                const ctx = canvas.getContext('2d');
+                let width, height;
+                let particles = [];
+                function initCanvas() {
+                    width = canvas.width = window.innerWidth;
+                    height = canvas.height = 1000;
+                    particles = [];
+                    for (let i = 0; i < window.innerWidth / 12; i++) {
+                        particles.push({
+                            x: Math.random() * width,
+                            y: Math.random() * height,
+                            size: Math.random() * 2.5 + 0.5,
+                            speedY: Math.random() * -0.5 - 0.1,
+                            speedX: Math.random() * 0.4 - 0.2,
+                            opacity: Math.random() * 0.5 + 0.1
+                        });
+                    }
+                }
+                initCanvas();
+                window.addEventListener('resize', () => {
+                    width = canvas.width = window.innerWidth;
+                });
+                function animateParticles() {
+                    ctx.clearRect(0, 0, width, height);
+                    particles.forEach(p => {
+                        p.y += p.speedY;
+                        p.x += p.speedX;
+                        if (p.y < -10) {
+                            p.y = height + 10;
+                            p.x = Math.random() * width;
+                        }
+                        if (p.x < -10) p.x = width + 10;
+                        if (p.x > width + 10) p.x = -10;
+
+                        ctx.beginPath();
+                        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                        ctx.fillStyle = `rgba(56, 168, 232, ${p.opacity})`;
+                        ctx.shadowBlur = p.size * 3;
+                        ctx.shadowColor = `rgba(56, 168, 232, ${p.opacity * 0.8})`;
+                        ctx.fill();
+                    });
+                    requestAnimationFrame(animateParticles);
+                }
+                animateParticles();
+            }
+
+            const wait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+            async function typeTextRealistic(text, elementId) {
+                const el = document.getElementById(elementId);
+                for (let i = 0; i < text.length; i++) {
+                    el.innerHTML += text.charAt(i);
+                    // Fast typing speed (10ms - 30ms per character)
+                    const speed = Math.floor(Math.random() * (30 - 10 + 1)) + 10;
+                    await wait(speed);
+                }
+            }
+            await wait(300);
+            document.getElementById('hero-left-col').classList.add('hero-stagger-active');
+            document.getElementById('hero-phone').classList.add('timeline-active');
+            await wait(1000);
+            await typeTextRealistic("face glwo", "typed-text");
+            const cursor = document.getElementById('cursor');
+            const mockSearchBtn = document.getElementById('mock-search-btn');
+
+            await wait(400);
+
+            // Simulate auto-click on button
+            mockSearchBtn.style.transform = 'scale(0.90)';
+            await wait(150);
+            mockSearchBtn.style.transform = 'scale(1)';
+            mockSearchBtn.classList.add('opacity-80');
+
+            cursor.style.display = 'none';
+
+            const searchBox = document.getElementById('search-box');
+            const searchIcon = document.getElementById('search-icon');
+
+            searchBox.style.transform = 'scale(0.97)';
+            searchIcon.classList.replace('text-slate-400', 'text-brand-blue');
+            await wait(150);
+            searchBox.style.transform = 'scale(1)';
+
+            await wait(300);
+            document.getElementById('skeleton-grid').style.opacity = '0';
+
+            setTimeout(() => {
+                document.getElementById('skeleton-grid').style.display = 'none';
+                const products = document.querySelectorAll('.product-item');
+                products.forEach((p, index) => {
+                    setTimeout(() => p.classList.add('show'), index * 80);
+                });
+            }, 400);
+
+            await wait(300);
+            document.getElementById('widget-1').classList.add('timeline-widget-active');
+            await wait(300);
+            document.getElementById('widget-3').classList.add('timeline-widget-active');
+            await wait(300);
+            document.getElementById('widget-2').classList.add('timeline-widget-active');
+            await wait(300);
+            document.getElementById('widget-4').classList.add('timeline-widget-active');
+
+            // Mobile menu logic
+            const mobileBtn = document.getElementById('mobile-menu-btn');
+            const mobileCloseBtn = document.getElementById('mobile-close-btn');
+            const mobileMenu = document.getElementById('mobile-menu');
+            const mobileOverlay = document.getElementById('mobile-overlay');
+
+            function toggleMenu(show) {
+                if (show) {
+                    mobileMenu.classList.remove('translate-x-full');
+                    mobileMenu.classList.add('translate-x-0');
+                    mobileOverlay.classList.remove('opacity-0', 'pointer-events-none');
+                    mobileOverlay.classList.add('opacity-100', 'pointer-events-auto');
+                } else {
+                    mobileMenu.classList.add('translate-x-full');
+                    mobileMenu.classList.remove('translate-x-0');
+                    mobileOverlay.classList.remove('opacity-100', 'pointer-events-auto');
+                    mobileOverlay.classList.add('opacity-0', 'pointer-events-none');
+                }
+            }
+
+            if (mobileBtn) mobileBtn.addEventListener('click', () => toggleMenu(true));
+            if (mobileCloseBtn) mobileCloseBtn.addEventListener('click', () => toggleMenu(false));
+            if (mobileOverlay) mobileOverlay.addEventListener('click', () => toggleMenu(false));
+
+            // Navbar hide/show on scroll logic
+            const nav = document.querySelector('nav');
+            let lastScrollY = window.scrollY;
+
+            window.addEventListener('scroll', () => {
+                if (lastScrollY < window.scrollY && window.scrollY > nav.offsetHeight) {
+                    // Scrolling down & past the nav height
+                    nav.classList.add('nav-hidden');
+                } else {
+                    // Scrolling up or at the very top
+                    nav.classList.remove('nav-hidden');
+                }
+                lastScrollY = window.scrollY <= 0 ? 0 : window.scrollY; // Handles elastic scrolling on mobile/mac
+            }, { passive: true }); // Use passive listener for better scroll performance
+        });
+    </script>
+
+    <!-- JOURNEY SECTION SCRIPT -->
+    <script>
+        lucide.createIcons();
+        const jWait = (ms) => new Promise(resolve => setTimeout(resolve, ms));
+        const typeText = async (el, text, speed = 100) => {
+            el.innerHTML = "";
+            el.classList.add('typing-cursor');
+            for (let i = 0; i < text.length; i++) {
+                el.innerHTML += text.charAt(i);
+                await jWait(speed);
+            }
+            el.classList.remove('typing-cursor');
+        };
+
+        document.addEventListener('DOMContentLoaded', () => {
+
+            const c1 = document.getElementById('stack-card-1');
+            const c2 = document.getElementById('stack-card-2');
+            const c3 = document.getElementById('stack-card-3');
+            const stackHeader = document.getElementById('stack-header');
+
+            // Pin cards flush below the sticky header dynamically
+            function syncTops() {
+                if (!stackHeader) return;
+                const headerStickyTop = 70;
+                const headerH = stackHeader.offsetHeight;
+                const offset = headerStickyTop + headerH + 16;
+
+                if (c1) c1.style.top = offset + 'px';
+                if (c2) c2.style.top = offset + 'px';
+                if (c3) c3.style.top = offset + 'px';
+            }
+            syncTops();
+            window.addEventListener('resize', syncTops);
+
+            let activeStep = 1;
+            let loops = [false, false, false];
+
+            runLoop1();
+            runLoop2();
+            runLoop3();
+
+            // OPTIMIZATION: Wrap scroll listener logic in requestAnimationFrame.
+            // WHY: Scroll events fire at a much higher rate than the screen refresh rate. 
+            // Processing layout calculations (getBoundingClientRect) synchronously inside the event 
+            // handler causes layout thrashing. Throttling it syncs it to the display refresh cycle.
+            let isScrollTicking = false;
+            window.addEventListener('scroll', () => {
+                if (!isScrollTicking) {
+                    window.requestAnimationFrame(() => {
+                        handleScrollLogic();
+                        isScrollTicking = false;
+                    });
+                    isScrollTicking = true;
+                }
+            }, { passive: true });
+
+            function handleScrollLogic() {
+                if (!c1 || !c2 || !c3 || !stackHeader) return;
+
+                const headerH = stackHeader.offsetHeight;
+                const stickyThreshold = 70 + headerH + 16; // Match syncTops offset
+
+                const rect2 = c2.getBoundingClientRect();
+                const rect3 = c3.getBoundingClientRect();
+
+                // Increase buffer for smoother recession
+                const buffer = 500;
+
+                // 1. Calculate receding effect for Card 1 (when Card 2 is approaching)
+                let dist12 = rect2.top - stickyThreshold;
+                let p1 = Math.min(Math.max((buffer - dist12) / buffer, 0), 1);
+
+                if (p1 > 0) {
+                    c1.style.transform = `scale(${1 - p1 * 0.04}) translateY(-${p1 * 15}px)`;
+                    c1.style.opacity = 1 - p1 * 0.3;
+                    c1.style.filter = `brightness(${1 - p1 * 0.2}) grayscale(${p1 * 0.2})`;
+                } else {
+                    c1.style.transform = 'scale(1) translateY(0)';
+                    c1.style.opacity = '1';
+                    c1.style.filter = 'none';
+                }
+
+                // 2. Calculate receding effect for Card 2 (when Card 3 is approaching)
+                let dist23 = rect3.top - stickyThreshold;
+                let p2 = Math.min(Math.max((buffer - dist23) / buffer, 0), 1);
+
+                if (p2 > 0) {
+                    c2.style.transform = `scale(${1 - p2 * 0.04}) translateY(-${p2 * 15}px)`;
+                    c2.style.opacity = 1 - p2 * 0.3;
+                    c2.style.filter = `brightness(${1 - p2 * 0.2}) grayscale(${p2 * 0.2})`;
+                } else if (p1 >= 0) {
+                    // Reset but keep it above covered cards
+                    c2.style.transform = 'scale(1) translateY(0)';
+                    c2.style.opacity = '1';
+                    c2.style.filter = 'none';
+                }
+
+                // 3. Determine active step for animation loops
+                let step = 1;
+                if (rect2.top <= stickyThreshold + 10) step = 2;
+                if (rect3.top <= stickyThreshold + 10) step = 3;
+
+                if (activeStep !== step) {
+                    activeStep = step;
+                    loops[0] = (step === 1);
+                    loops[1] = (step === 2);
+                    loops[2] = (step === 3);
+                }
+            }
+
+            // Loop 1: Plug & Sync Animation
+            async function runLoop1() {
+                loops[0] = true;
+                const rightPanel = document.getElementById('p1-right-panel');
+                const cursor = document.getElementById('p1-cursor');
+                const connectBtn = document.getElementById('p1-connect-btn');
+                const wireContainer = document.getElementById('p1-wire-container');
+                const wire = document.getElementById('p1-wire');
+                const lasers = document.getElementById('p1-lasers');
+                const plug = document.getElementById('p1-plug');
+                const aiGlow = document.getElementById('p1-node-ai-glow');
+                const terminal = document.getElementById('p1-terminal-wrapper');
+                const syncBar = document.getElementById('p1-sync-bar');
+                const syncPct = document.getElementById('p1-sync-pct');
+                const prong1 = document.getElementById('p1-prong-1');
+                const prong2 = document.getElementById('p1-prong-2');
+
+                while (true) {
+                    if (!loops[0]) { await jWait(500); continue; }
+
+                    // Reset State
+                    rightPanel.style.opacity = '0';
+                    rightPanel.style.transform = 'translateY(15px) scale(0.98)';
+                    cursor.style.top = '80%'; cursor.style.left = '80%';
+                    wireContainer.style.width = '90px';
+                    wire.style.backgroundColor = '#e2e8f0';
+                    lasers.style.opacity = '0';
+                    plug.style.borderColor = '#cbd5e1';
+                    aiGlow.style.opacity = '0';
+                    terminal.style.maxHeight = '0px'; terminal.style.opacity = '0'; terminal.style.marginTop = '0px';
+                    syncBar.style.width = '0%'; syncPct.innerText = '0%';
+                    prong1.style.backgroundColor = '#94a3b8'; prong2.style.backgroundColor = '#94a3b8';
+                    [1, 2, 3, 4].forEach(i => document.getElementById(`p1-log-${i}`).style.opacity = '0');
+                    connectBtn.innerHTML = '<i data-lucide="link" class="w-4 h-4"></i> Connect';
+                    connectBtn.className = "bg-white border-2 border-slate-200 text-slate-500 font-bold text-[13px] px-6 py-2.5 rounded-full shadow-sm transition-all duration-300 flex items-center gap-2 hover:border-slate-300";
+                    lucide.createIcons();
+
+                    await jWait(500); if (!loops[0]) continue;
+
+                    // Entrance Animation for Right Panel
+                    rightPanel.style.opacity = '1';
+                    rightPanel.style.transform = 'translateY(0) scale(1)';
+                    await jWait(600);
+
+                    // Move Cursor to Button
+                    cursor.style.top = '65%'; cursor.style.left = '50%';
+                    await jWait(400); if (!loops[0]) continue;
+
+                    // Click Button
+                    cursor.classList.add('click-anim');
+                    await jWait(70); cursor.classList.remove('click-anim');
+                    connectBtn.classList.add('scale-95');
+                    await jWait(70); connectBtn.classList.remove('scale-95');
+
+                    connectBtn.innerHTML = '<i data-lucide="check" class="w-4 h-4"></i> Connected';
+                    connectBtn.className = "bg-brand-blue border-2 border-brand-blue text-white font-bold text-[13px] px-6 py-2.5 rounded-full shadow-md transition-all duration-300 flex items-center gap-2";
+                    lucide.createIcons();
+
+                    // Wire Plug-in Animation
+                    wireContainer.style.width = '180px';
+                    await jWait(200); if (!loops[0]) continue;
+
+                    // Activation Visuals
+                    wire.style.backgroundColor = '#186AAB';
+                    lasers.style.opacity = '1';
+                    plug.style.borderColor = '#186AAB';
+                    prong1.style.backgroundColor = '#00F0FF'; prong2.style.backgroundColor = '#00F0FF';
+                    aiGlow.style.opacity = '1';
+
+                    await jWait(300); if (!loops[0]) continue;
+
+                    // Show Terminal
+                    terminal.style.maxHeight = '200px'; terminal.style.opacity = '1'; terminal.style.marginTop = '16px';
+                    await jWait(400); if (!loops[0]) continue;
+
+                    // Sync Progress
+                    let count = 0;
+                    let syncInterval = setInterval(() => {
+                        if (!loops[0]) { clearInterval(syncInterval); return; }
+                        count += 2;
+                        if (count <= 100) {
+                            syncBar.style.width = count + "%";
+                            syncPct.innerText = count + "%";
+
+                            if (count === 20) document.getElementById('p1-log-1').style.opacity = '1';
+                            if (count === 50) document.getElementById('p1-log-2').style.opacity = '1';
+                            if (count === 80) document.getElementById('p1-log-3').style.opacity = '1';
+                        } else {
+                            document.getElementById('p1-log-4').style.opacity = '1';
+                            clearInterval(syncInterval);
+                        }
+                    }, 20);
+
+                    await jWait(3000);
+                }
+            }
+
+            // Loop 2: Search Result Animation
+            async function runLoop2() {
+                const rightPanel = document.getElementById('p2-right-panel');
+                const cursor = document.getElementById('p2-cursor');
+                const searchBox = document.getElementById('p2-search');
+                const searchText = document.getElementById('p2-text');
+                const aiBtn = document.getElementById('p2-ai-btn');
+                const searchBtn = document.getElementById('p2-search-btn');
+                const zero = document.getElementById('p2-zero');
+                const success = document.getElementById('p2-success');
+                const autocomplete = document.getElementById('p2-autocomplete');
+                const autoItem1 = document.getElementById('p2-auto-item-1');
+
+                while (true) {
+                    if (!loops[1]) { await jWait(500); continue; }
+
+                    // Reset State
+                    rightPanel.style.opacity = '0';
+                    rightPanel.style.transform = 'translateY(15px) scale(0.98)';
+                    cursor.style.top = '90%'; cursor.style.left = '80%';
+                    searchBox.className = "flex-1 bg-slate-50/50 border border-slate-200 rounded-lg px-3 py-1.5 flex items-center justify-between transition-all duration-500 relative";
+                    searchText.innerHTML = "";
+                    aiBtn.className = "bg-slate-100 text-slate-400 font-bold text-[10px] px-3 h-[38px] rounded-lg flex items-center gap-1.5 transition-all duration-300 shadow-sm border border-slate-200 shrink-0";
+                    zero.style.opacity = '0';
+                    success.style.opacity = '0';
+                    autocomplete.classList.replace('opacity-100', 'opacity-0');
+                    autocomplete.classList.add('pointer-events-none');
+                    autocomplete.classList.replace('translate-y-0', 'translate-y-2');
+                    autoItem1.classList.remove('bg-[#186AAB]/10');
+
+                    await jWait(500); if (!loops[1]) continue;
+
+                    // Entrance Animation for Right Panel
+                    rightPanel.style.opacity = '1';
+                    rightPanel.style.transform = 'translateY(0) scale(1)';
+                    await jWait(600);
+
+                    // 1. Click Search Input & Type "witer jaket"
+                    cursor.style.top = '28%'; cursor.style.left = '25%';
+                    await jWait(800); if (!loops[1]) continue;
+                    cursor.classList.add('click-anim');
+                    await jWait(150); cursor.classList.remove('click-anim');
+                    await jWait(300); if (!loops[1]) continue;
+
+                    await typeText(searchText, "witer jaket", 50);
+                    await jWait(600); if (!loops[1]) continue;
+
+                    // 2. Hit Search Icon
+                    cursor.style.top = '28%'; cursor.style.left = '74%';
+                    await jWait(600); if (!loops[1]) continue;
+                    cursor.classList.add('click-anim');
+                    searchBtn.classList.add('scale-90');
+                    await jWait(150); cursor.classList.remove('click-anim');
+                    searchBtn.classList.remove('scale-90');
+
+                    // 3. Show "No matches"
+                    zero.style.opacity = '1';
+                    await jWait(1500); if (!loops[1]) continue;
+
+                    // 4. Click AI Ranked
+                    cursor.style.top = '28%'; cursor.style.left = '92%';
+                    await jWait(800); if (!loops[1]) continue;
+                    cursor.classList.add('click-anim'); aiBtn.classList.add('scale-95');
+                    await jWait(150); cursor.classList.remove('click-anim'); aiBtn.classList.remove('scale-95');
+
+                    aiBtn.className = "bg-[#186AAB] text-white shadow-md font-bold text-[10px] px-3 h-[38px] rounded-lg flex items-center gap-1.5 transition-all duration-300 shrink-0";
+                    searchBox.classList.add('border-[#186AAB]', 'border-2', 'bg-white');
+
+                    await jWait(800); if (!loops[1]) continue;
+
+                    // 5. Re-click Input & Re-type with AI Autocompletion
+                    cursor.style.top = '28%'; cursor.style.left = '25%';
+                    await jWait(600); if (!loops[1]) continue;
+                    cursor.classList.add('click-anim');
+                    await jWait(150); cursor.classList.remove('click-anim');
+
+                    searchText.innerHTML = "";
+                    await typeText(searchText, "win", 80);
+
+                    // Show 3/4 autocomplete
+                    autocomplete.classList.replace('opacity-0', 'opacity-100');
+                    autocomplete.classList.remove('pointer-events-none');
+                    autocomplete.classList.replace('translate-y-2', 'translate-y-0');
+
+                    await jWait(800); if (!loops[1]) continue;
+
+                    // 6. Select "winter jacket" (Match 1)
+                    cursor.style.top = '40%'; cursor.style.left = '35%';
+                    await jWait(600); if (!loops[1]) continue;
+                    autoItem1.classList.add('bg-[#186AAB]/10');
+                    cursor.classList.add('click-anim');
+                    await jWait(150); cursor.classList.remove('click-anim');
+
+                    // 7. Update to final search and show products
+                    searchText.innerHTML = "winter jacket <span class='text-[8px] font-black text-[#186AAB] ml-2 px-1 py-0.5 bg-blue-50 rounded'>✨ AI FIXED</span>";
+                    autocomplete.classList.replace('opacity-100', 'opacity-0');
+                    autocomplete.classList.add('pointer-events-none');
+
+                    zero.style.opacity = '0';
+                    await jWait(400); if (!loops[1]) continue;
+                    success.style.opacity = '1';
+
+                    // Move cursor away and wait
+                    cursor.style.top = '70%'; cursor.style.left = '90%';
+                    await jWait(5000);
+                }
+            }
+
+            async function runLoop3() {
+                const rightPanel = document.getElementById('p3-right-panel');
+                const mainPanel = document.getElementById('p3-main-panel');
+                const rows = document.querySelectorAll('.p3-row');
+                const cardConv = document.getElementById('p3-card-conv');
+                const cardZero = document.getElementById('p3-card-zero');
+                const cardGraph = document.getElementById('p3-card-graph');
+                const sparks = ['spark-conv', 'spark-zero', 'spark-main'];
+
+                while (true) {
+                    if (!loops[2]) { await jWait(500); continue; }
+
+                    // 1. Reset Phase
+                    rightPanel.style.opacity = '0';
+                    rightPanel.style.transform = 'translateY(15px) scale(0.98)';
+                    mainPanel.style.opacity = '0';
+                    mainPanel.style.transform = 'translateY(15px) scale(0.98)';
+
+                    rows.forEach(r => {
+                        r.style.opacity = '0';
+                        r.style.transform = 'translateX(10px)';
+                    });
+
+                    [cardConv, cardZero, cardGraph].forEach(c => {
+                        c.style.opacity = '0';
+                        c.style.transform = 'translateY(15px)';
+                    });
+
+                    sparks.forEach(id => {
+                        const s = document.getElementById(id);
+                        if (s) { s.classList.remove('active'); s.classList.add('opacity-0'); }
+                    });
+
+                    ['p3-fill-conv', 'p3-fill-zero', 'p3-fill-main'].forEach(id => {
+                        const s = document.getElementById(id);
+                        if (s) s.classList.remove('active');
+                    });
+
+                    await jWait(500); if (!loops[2]) continue;
+
+                    // 2. Entrance Phase
+                    rightPanel.style.opacity = '1';
+                    rightPanel.style.transform = 'translateY(0) scale(1)';
+                    await jWait(400);
+
+                    mainPanel.style.opacity = '1';
+                    mainPanel.style.transform = 'translateY(0) scale(1)';
+                    await jWait(500);
+
+                    // 3. Data Population (Rows)
+                    const rowData = [
+                        { c: 259, s: 142, r: 12638 },
+                        { c: 213, s: 102, r: 10098 },
+                        { c: 190, s: 94, r: 8410 }
+                    ];
+
+                    for (let i = 0; i < rows.length; i++) {
+                        rows[i].style.opacity = '1';
+                        rows[i].style.transform = 'translateX(0)';
+
+                    // OPTIMIZATION: Update textContent instead of innerHTML inside animation frames.
+                    // WHY: innerHTML triggers the HTML parser, significantly lagging the 60FPS animation requirement.
+                        function p3AnimateValue(id, start, end, duration, prefix = '', suffix = '', isCurrency = false) {
+                            const obj = document.getElementById(id); if (!obj) return;
+                            let startT = null;
+                            const step = (ts) => {
+                                if (!startT) startT = ts;
+                                const prog = Math.min((ts - startT) / duration, 1);
+                                const ease = 1 - Math.pow(1 - prog, 4);
+                                const cur = ease * end;
+                            obj.textContent = prefix + (isCurrency ? Math.round(cur).toLocaleString('en-US') : Math.round(cur)) + suffix;
+                                if (prog < 1) window.requestAnimationFrame(step);
+                            };
+                            window.requestAnimationFrame(step);
+                        }
+
+                        if (i < rowData.length) {
+                            p3AnimateValue(`p3-c-${i + 1}`, 0, rowData[i].c, 1000 + (i * 150));
+                            p3AnimateValue(`p3-s-${i + 1}`, 0, rowData[i].s, 1000 + (i * 150));
+                            p3AnimateValue(`p3-r-${i + 1}`, 0, rowData[i].r, 1000 + (i * 150), '$', '', true);
+                        }
+                        await jWait(100);
+                    }
+
+                    await jWait(400);
+
+                    // 4. Floating Cards Sequence
+                    cardConv.style.opacity = '1'; cardConv.style.transform = 'translateY(0)';
+                    p3AnimateValue('p3-val-conv', 0, 18, 1200, '+', '%');
+                    await jWait(250);
+
+                    cardZero.style.opacity = '1'; cardZero.style.transform = 'translateY(0)';
+                    p3AnimateValue('p3-val-zero', 0, -60, 1200, '', '%');
+                    await jWait(250);
+
+                    cardGraph.style.opacity = '1'; cardGraph.style.transform = 'translateY(0)';
+                    await jWait(600);
+
+                    // 5. Drawing Lines
+                    sparks.forEach(id => {
+                        const s = document.getElementById(id);
+                        if (s) { s.classList.replace('opacity-0', 'opacity-100'); s.classList.add('active'); }
+                    });
+                    ['p3-fill-conv', 'p3-fill-zero', 'p3-fill-main'].forEach(id => {
+                        const s = document.getElementById(id);
+                        if (s) s.classList.add('active');
+                    });
+
+                    await jWait(6000);
+                }
+            }
+
+            setTimeout(() => window.dispatchEvent(new Event('scroll')), 100);
+        });
+    </script>
+</body>
+
+</html>
